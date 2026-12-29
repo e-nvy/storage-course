@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage course: from the ground up</title>
+<meta name="claude:search" content="A six-day self-study course on enterprise data storage for pre-sales engineers: eleven short lessons with 3D pictures you can drag, quizzes, a sizing lab of calculators, review flashcards and a final exam. You type your name once and the course keeps separate progress for each name in your browser. It covers disks and flash, IOPS and latency, RAID, block, file and object, SAN protocols, arrays, Nutanix, backup, replication and bank solution design.">
+<style>
+html,body{height:100%;margin:0;background:#f6f4ee}
+@media(prefers-color-scheme:dark){html,body{background:#12161c}}
+iframe{display:block;width:100%;height:100%;border:0}
+</style></head>
+<body>
+<iframe id="f" title="Storage course" allow="fullscreen"></iframe>
+<script>
+/* The course pages live in the frame. This page only keeps the address (#lesson-3, #lab ...) in step with them. */
+var PAGES={"home":"home.html","lab":"lab.html","review":"review.html","cheat-sheet":"cheatsheet.html","exam":"exam.html","lesson-1":"lesson-01-what-storage-is.html","lesson-2":"lesson-02-disks-flash-tape.html","lesson-3":"lesson-03-iops-throughput-latency.html","lesson-4":"lesson-04-raid-and-capacity.html","lesson-5":"lesson-05-block-file-object.html","lesson-6":"lesson-06-protocols-and-san.html","lesson-7":"lesson-07-inside-an-array-and-pure.html","lesson-8":"lesson-08-nutanix-and-hci.html","lesson-9":"lesson-09-backup.html","lesson-10":"lesson-10-replication-and-dr.html","lesson-11":"lesson-11-solving-it-for-a-bank.html"};
+var f=document.getElementById('f'),cur=null;
+function open(p){if(!PAGES[p])p='home';if(p===cur)return;cur=p;f.src=PAGES[p]}
+function start(d){var h=location.hash.slice(1);open(PAGES[h]?h:(d&&PAGES[d.page]?d.page:'home'))}
+addEventListener('hashchange',function(){var h=location.hash.slice(1);if(PAGES[h])open(h)});
+addEventListener('message',function(e){var m=e.data;if(e.source!==f.contentWindow||!m||m.course!=='nav'||!PAGES[m.page])return;
+  cur=m.page;if(location.hash.slice(1)!==cur){try{history.replaceState(null,'','#'+cur)}catch(x){location.hash=cur}}});
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(function(){return {page:cur}});
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+</script>
+</body></html>

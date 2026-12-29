@@ -1,0 +1,200 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 7</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.an{display:grid;gap:8px}.an .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wp .bx{transition:.3s;opacity:.45}.wp .bx.on{opacity:1;transform:scale(1.04);box-shadow:0 0 0 3px var(--spd)}
+.sn .rw{display:flex;gap:6px;align-items:center;margin:8px 0}.sn .rw>b{width:150px;font-size:.88rem}
+.sn i{width:46px;height:46px;border-radius:9px;display:grid;place-items:center;font:700 1rem Bahnschrift,sans-serif;font-style:normal;background:color-mix(in srgb,var(--c,var(--mut)) 20%,var(--card));border:2px solid var(--c,var(--mut))}
+.sn i.n{--c:var(--blk)}.sn i.s{--c:var(--prt)}.sn i.p{--c:var(--spd)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips h4{width:100%;margin:8px 0 0;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style></head>
+<body data-lesson="l7"><main>
+
+<section class="step" id="s-an" data-t="What is inside a storage array">
+<div class="vis"><div class="panel an">
+<div class="bx fil">Front-end ports<small>where servers connect: FC, Ethernet</small></div>
+<div class="two"><div class="bx">Controller A<small>CPU + memory + the storage software</small></div><div class="bx">Controller B<small>the twin</small></div></div>
+<div class="bx spd">NVRAM / write cache<small>fast memory that survives a power cut</small></div>
+<div class="bx">Back-end<small>how controllers reach the drives: NVMe or SAS</small></div>
+<div class="bx blk">Drive shelves<small>flash modules or disks, protected by RAID</small></div>
+</div></div>
+<div class="txt">
+<p>You have learnt the pieces: media, speed, protection, block, protocols. An <b>array</b> is the box that puts them together. Layers 6 and 7 of the tower from Lesson 1.</p>
+<p>Every array, from every vendor, has the same five parts:</p>
+<ol><li><b>Front-end ports:</b> the doors that servers connect to.</li><li><b>Two controllers:</b> small servers that run the storage software. Two, so one can fail.</li><li><b>Write cache (NVRAM):</b> fast memory that keeps new writes safe even in a power cut.</li><li><b>Back-end:</b> the wiring from controllers to drives.</li><li><b>Drives:</b> where the data rests.</li></ol>
+<div class="key">An array = two controllers + safe write memory + protected drives + software.</div>
+<div class="nx">In Nutanix the same five parts exist, but spread out: the CVM on each node is the controller, the OpLog is the write cache, and the drives sit inside every server.</div>
+</div></section>
+
+<section class="step" id="s-wp" data-t="One write through an array">
+<div class="vis"><div class="panel wp"><button class="btn pri" id="wp-go" type="button">Send a write</button>
+<div class="flow col" style="align-items:stretch;margin-top:12px" id="wp-f">
+<div class="bx">1. The server sends a write</div><div class="bx fil">2. It arrives at a front-end port</div><div class="bx spd">3. The controller saves it in NVRAM, in two copies</div><div class="bx obj">4. The server gets its OK. It is free to go on.</div><div class="bx prt">5. Later: remove repeats (dedupe), then compress</div><div class="bx blk">6. Write it to flash in full protected rows</div></div>
+<p id="wp-t" style="margin:12px 0 0;font-weight:600;min-height:3em"></p></div></div>
+<div class="txt">
+<p>Press the button and follow the write. The important moment is <b>step 4</b>.</p>
+<p>The server gets its OK as soon as the write is safe in NVRAM. It does <b>not</b> wait for the slow work of shrinking the data and writing it to flash. That is why an array can answer in a quarter of a millisecond.</p>
+<p>Steps 5 and 6 happen a moment later, in the background. Because the array writes whole rows at once, most of the RAID write penalty from Lesson 4 disappears.</p>
+<div class="key">The OK comes from NVRAM, not from the drives. Speed first, tidy up afterwards.</div>
+<div class="pic">A bank teller takes your deposit slip, stamps your receipt and you walk away. The slip is locked in a drawer. The ledger is updated a minute later.</div>
+<div class="say">"The array acknowledges a write once it is safe in non-volatile memory, mirrored across both controllers. So a power cut or a controller failure never loses an acknowledged write."</div>
+<div class="ask" data-a="Because the write is acknowledged as soon as it is safely stored in NVRAM (two copies). Writing to flash happens afterwards, in the background.">Why does the server not have to wait for the flash drives?</div>
+</div></section>
+
+<section class="step" id="s-ctl" data-t="Two controllers, no downtime">
+<div class="txt">
+<p>Why two controllers? So that the array survives the loss of one, and so that you can <b>upgrade it while it runs</b>.</p>
+<ul>
+<li><b>Active-active:</b> both controllers take I/O from servers. If one dies, the other carries everything. Servers just use their other paths (the multipathing from yesterday).</li>
+<li><b>Active-passive:</b> one works, one waits. Older and cheaper designs.</li>
+<li><b>Non-disruptive upgrade (NDU):</b> update or even replace controller A while B works, then swap. The applications never stop.</li>
+</ul>
+<p>One question matters more than the label: <b>can one controller carry the whole load?</b> If each controller normally runs above 50%, losing one puts the survivor over the cliff of the hockey stick.</p>
+<div class="key">Size so that one controller alone can carry the full workload.</div>
+<div class="say">"During a controller failure or a firmware upgrade, does performance stay the same?" Pure's answer is yes, because each controller is sized for 100% of the load.</div>
+<div class="you">RFP lines you will see again and again: "no single point of failure", "non-disruptive upgrades", "99.9999% availability". All three are promises about this two-controller design.</div>
+<div class="ask" data-a="Non-disruptive upgrade: updating or replacing parts of the array, one controller at a time, while applications keep running.">What does NDU mean?</div>
+</div></section>
+
+<section class="step" id="s-scale" data-t="Scale up or scale out">
+<div class="vis"><div class="sc"><div class="panel"><h4>Scale up</h4><div class="flow col" style="margin-top:10px"><div class="bx">2 controllers</div><div class="bx blk">shelf</div><div class="bx blk">+ shelf</div><div class="bx blk">+ shelf</div></div><p class="sm mut" style="margin:8px 0 0">Add drives to the same two brains. For more speed, swap in bigger controllers.</p></div>
+<div class="panel"><h4>Scale out</h4><div class="flow" style="margin-top:10px"><div class="bx obj">node</div><div class="bx obj">node</div><div class="bx obj">node</div><div class="bx obj">+ node</div></div><p class="sm mut" style="margin:8px 0 0">Add whole nodes. Each one brings drives <b>and</b> brain, so capacity and speed grow together.</p></div></div></div>
+<div class="txt">
+<p>When a system is full, there are two ways to grow.</p>
+<ul><li><b>Scale up:</b> one pair of controllers, add shelves of drives. Simple. The limit is what two controllers can handle. Typical for <span class="tg blk">block</span> arrays.</li>
+<li><b>Scale out:</b> many equal nodes working as one system. Add a node, get more of everything. Typical for <span class="tg fil">file</span>, <span class="tg obj">object</span> and HCI.</li></ul>
+<div class="key">FlashArray scales up. FlashBlade and Nutanix scale out.</div>
+<div class="pic">Scale up: one kitchen, buy a bigger fridge. Scale out: open another kitchen next door, with its own cook.</div>
+<div class="say">"You need 1.5 PB now and maybe 15 PB in seven years. That is a scale-out requirement: we add nodes as you grow, without replacing what you bought."</div>
+<div class="ask" data-a="Scale up: add drives to one pair of controllers. Scale out: add whole nodes, each with its own drives and compute.">Scale up versus scale out, in one line each?</div>
+</div></section>
+
+<section class="step" id="s-thin" data-t="Thin provisioning: promise now, use later">
+<div class="vis"><div class="panel"><p style="margin-top:0"><b>Promised to servers:</b> 100 TB</p><div class="meter"><i style="width:100%;--c:var(--mut)"></i></div>
+<p style="margin:10px 0 0"><b>Really written so far:</b> 30 TB</p><div class="meter"><i style="width:30%;--c:var(--blk)"></i></div>
+<p style="margin:10px 0 0"><b>Physical space in the array:</b> 60 TB</p><div class="meter"><i style="width:60%;--c:var(--obj)"></i></div>
+<p class="sm mut" style="margin:10px 0 0">The array promised more than it owns. That is fine while real use stays below 60 TB, and somebody watches it.</p></div></div>
+<div class="txt">
+<p>A server asks for a 1 TB volume but fills it slowly. With <b>thin provisioning</b>, the array promises 1 TB and only uses real space as data is actually written.</p>
+<p>All modern arrays work this way. It saves a lot, because teams always ask for more than they need.</p>
+<p>The risk is called <b>over-subscription</b>. If every server really fills what it was promised, the array runs out. So thin provisioning needs <b>monitoring</b> and a buying plan.</p>
+<div class="trap">Some vendors count thin provisioning inside their "data reduction" or "efficiency" ratio. A "10:1 efficiency" may be 3:1 real reduction plus unused promises. Ask for the ratio <b>without</b> thin provisioning.</div>
+<div class="ask" data-a="The array has promised more space to servers than it physically has. It is safe only while real usage stays below the physical capacity and is monitored.">What is over-subscription?</div>
+</div></section>
+
+<section class="step" id="s-snap" data-t="Snapshots: a photo made of pointers">
+<div class="vis"><div class="panel sn"><div class="row"><button class="btn prt" id="sp-t" type="button">Take snapshot</button><button class="btn blk" id="sp-c" type="button">Change a block</button><button class="btn" id="sp-r" type="button">Roll back</button><button class="btn" id="sp-x" type="button">Start again</button></div>
+<div id="sp-v" style="margin-top:10px"></div><p id="sp-m" style="margin:10px 0 0;font-weight:600;min-height:3.2em"></p></div></div>
+<div class="txt">
+<p>A snapshot does <b>not</b> copy the data. It only remembers <b>which blocks the volume was pointing to</b> at that moment. That is why it is instant and takes no space at first.</p>
+<p>Try it: take a snapshot, then change some blocks. New data goes to a <b>new place</b>. The live volume points to the new block. The snapshot still points to the old one.</p>
+<ul><li>A snapshot costs space only for <b>what changed</b> since it was taken.</li><li>Rolling back is instant: just point back to the old blocks.</li><li>A <b>clone</b> is a snapshot you can write to. Used for test copies of a database in seconds.</li></ul>
+<div class="key">A snapshot is a list of pointers, not a copy. Instant to take, instant to restore, but it lives in the same box.</div>
+<div class="trap">For a database, a plain snapshot is "crash-consistent": like pulling the power plug. An <b>application-consistent</b> snapshot first tells the database to flush its work. Ask which one.</div>
+<div class="ask" data-a="Only the blocks that have changed since the snapshot was taken. At the moment it is taken, it uses almost nothing.">How much space does a snapshot use?</div>
+</div></section>
+
+<section class="step wide" id="s-svc" data-t="The other data services, one line each">
+<div class="txt" style="max-width:none"><div class="grid">
+<div class="card prt"><b>Immutable snapshots</b><br>Snapshots that even an admin cannot delete before a set time. The fastest recovery from ransomware. Pure calls it SafeMode.</div>
+<div class="card rep"><b>Replication</b><br>Copy volumes to another array at another site. Synchronous or asynchronous. That is Lesson 10.</div>
+<div class="card"><b>Encryption at rest</b><br>Everything on the drives is encrypted (AES-256), so a stolen drive is useless. Usually always on.</div>
+<div class="card spd"><b>QoS (quality of service)</b><br>Limits per volume, so one noisy application cannot slow down core banking.</div>
+<div class="card"><b>Tiering</b><br>Move cold data to cheaper media automatically. Common on hybrid arrays. All-flash arrays mostly do not need it.</div>
+<div class="card"><b>Cloud monitoring</b><br>The array reports its health to the vendor, which predicts failures and capacity. Pure1, NetApp Active IQ, HPE InfoSight, Dell CloudIQ.</div></div>
+<div class="key">When an RFP lists "snapshots, clones, thin provisioning, replication, encryption, QoS", it is listing data services. Every modern array has them. The differences are in limits and licences.</div>
+<div class="say">"Are all of these features included in the base licence, or are some extra?" On Pure they are all included. On some others replication or encryption is a separate line in the BOM.</div></div>
+</section>
+
+<section class="step" id="s-pure" data-t="The Pure Storage family">
+<div class="vis"><div class="panel"><div class="chips" id="pf"></div><div class="card" id="pf-o" style="margin:14px 0 0"></div></div></div>
+<div class="txt">
+<p>You will see these names in bids. Now they have places to sit: two kinds of box, and a few names that are not boxes.</p>
+<div class="key">FlashArray = block, scale-up.<br>FlashBlade = file and object, scale-out.</div>
+<p>Inside each family the letter tells you the job: <b>//X</b> and <b>//XL</b> are the fast ones (TLC). <b>//C</b> and <b>//E</b> are the big, cheaper ones (QLC). <b>//S</b> is the fast FlashBlade, <b>//E</b> the big one.</p>
+<p>Click every chip once. Then close your eyes and name the four FlashArrays.</p>
+<p class="mut sm">In your recent emails Pure's India team signs as Everpure. The product names are the same.</p>
+<div class="ask" data-a="FlashBlade: it serves S3 object at petabyte scale and restores fast. //S if restore speed is the priority, //E if capacity and cost are.">S3 backup target, 1.5 PB, fast restore. Which Pure product?</div>
+</div></section>
+
+<section class="step" id="s-why" data-t="How to talk about Pure, honestly">
+<div class="txt">
+<h3>Five things that are really different</h3>
+<ol>
+<li><b>DirectFlash.</b> Pure builds its own flash modules with no small controller inside each drive. The array software manages all the flash together. That gives more capacity per module and steadier latency.</li>
+<li><b>Always-on data reduction.</b> Deduplication and compression cannot be switched off and do not slow the box.</li>
+<li><b>Evergreen.</b> Controllers and software are renewed under the subscription, with the array running. No big replacement project every five years.</li>
+<li><b>Simplicity.</b> No RAID groups or tuning to design. All features are in the base licence.</li>
+<li><b>SafeMode.</b> Immutable snapshots that need Pure's support and more than one named person to remove.</li>
+</ol>
+<h3>What to be honest about</h3>
+<ul>
+<li>It is priced as a premium product.</li>
+<li>Quoted capacity often assumes data reduction. For encrypted or already-compressed data, <b>size on usable</b>.</li>
+<li>FlashArray is block first. For serious file or object, that is FlashBlade.</li>
+</ul>
+<div class="say">"Pure removes the three things storage teams dislike most: forklift upgrades, performance tuning and licence surprises."</div>
+<div class="trap">Never say a product "was sold" to a bank that only received a bid. Say exactly what was done: the RFP was mapped to the product and the technical response was written.</div>
+<div class="ask" data-a="DirectFlash, always-on data reduction, Evergreen upgrades without downtime, simplicity with all features included, and SafeMode immutable snapshots.">Name three things that make Pure different.</div>
+</div></section>
+
+<section class="step wide" id="s-who" data-t="Who's who: every vendor on one page">
+<div class="txt" style="max-width:none"><p>A pre-sales engineer must recognise the other names in the room. Read a row, then come back tomorrow and <b>click the striped cells</b> to test yourself.</p>
+<div class="wrap"><table class="tb" id="who"></table></div>
+<p class="sm mut">Product names change often. Check the vendor's current page before a meeting.</p></div>
+</section>
+
+<section class="step wide" id="s-class" data-t="Entry, mid-range, high-end">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb">
+<tr><th>Class</th><th>What you get</th><th>Examples</th><th>Typical bank use</th></tr>
+<tr><td><b>Entry</b></td><td>Two controllers, basic features, little or no data reduction, tens to a few hundred TB</td><td>HPE MSA, Dell PowerVault ME5</td><td>Branch systems, small applications, test</td></tr>
+<tr><td><b>Mid-range</b></td><td>All data services, NVMe flash, replication, hundreds of TB to a few PB</td><td>Pure FlashArray//X and //C, Dell PowerStore, NetApp AFF, HPE Alletra MP, IBM FlashSystem 5000 and 7000</td><td>Most workloads: VMs, databases, DR</td></tr>
+<tr><td><b>High-end</b></td><td>More than two controllers, the highest availability promises, three-site replication, mainframe support on some</td><td>Dell PowerMax, Hitachi VSP 5000, IBM DS8000 and FlashSystem 9500, Pure FlashArray//XL</td><td>Core banking in the largest banks</td></tr></table></div>
+<div class="you">A systems integrator meets all three classes: an HPE MSA expansion (entry), Pure FlashArray and IBM FlashSystem bids (mid-range and up), and core-banking refreshes where the high-end names appear.</div>
+<div class="key">Pick the class from the workload's importance and size, not from the brand.</div></div>
+</section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li>An array = two controllers, safe write memory, protected drives, software.</li>
+<li>The OK for a write comes from <b>NVRAM</b>. Flash is written afterwards.</li>
+<li>One controller must be able to carry the full load. Upgrades happen with no downtime.</li>
+<li><b>Scale up</b> adds drives. <b>Scale out</b> adds nodes.</li>
+<li>Thin provisioning promises more than it owns: watch it.</li>
+<li>A snapshot is pointers: instant, small, in the same box.</li>
+<li><b>FlashArray</b>: block. <b>FlashBlade</b>: file and object. X and XL fast, C and E big.</li></ul>
+<div class="key">Teach it back: draw an array on paper. Mark where the OK comes from, and what happens when controller A dies.</div></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,seq}=Course;
+onShow('s-wp',()=>{const T=['The application saves a transaction.','Through the SAN from yesterday, into a front-end port.','Two copies in memory that survives a power cut. Now it is safe.','This is the moment that sets the latency. About a quarter of a millisecond.','In the background: identical blocks are stored once, the rest is compressed.','Written to flash in full rows with parity. The NVRAM space is freed.'];let stop=null;
+  $('#wp-go').onclick=()=>{if(stop)stop();const b=$$('#wp-f .bx');b.forEach(x=>x.classList.remove('on'));stop=seq(b.map((x,i)=>()=>{b.forEach(y=>y.classList.remove('on'));x.classList.add('on');$('#wp-t').textContent=T[i]}),1500)}});
+onShow('s-snap',()=>{let live,snap,phys,n;const L='ABCD';
+  const reset=()=>{live=[0,1,2,3];snap=null;phys=['A','B','C','D'];n=0;draw('A volume with four blocks. Take a snapshot.')};
+  const draw=m=>{const used=new Set(live.concat(snap||[]));$('#sp-v').innerHTML='<div class="rw"><b>Live volume</b>'+live.map(i=>'<i class="'+(i>3?'n':'')+'">'+phys[i]+'</i>').join('')+'</div>'+
+    '<div class="rw"><b>Snapshot</b>'+(snap?snap.map(i=>'<i class="s">'+phys[i]+'</i>').join(''):'<span class="mut sm">none yet</span>')+'</div>'+
+    '<div class="rw"><b>Blocks on flash</b>'+[...used].sort((a,b)=>a-b).map(i=>'<i class="p">'+phys[i]+'</i>').join('')+'<span class="sm mut">&nbsp;'+used.size+' blocks used</span></div>';$('#sp-m').textContent=m};
+  $('#sp-t').onclick=()=>{snap=live.slice();draw('Snapshot taken. It points to the same blocks. Extra space used: nothing.')};
+  $('#sp-c').onclick=()=>{const k=n++%4;phys.push(L[k]+(live[k]>3?'″':'′'));live[k]=phys.length-1;draw(snap?'Block '+L[k]+' changed. The new data went to a new place. The snapshot still holds the old '+L[k]+', so one extra block is used.':'Block '+L[k]+' changed. With no snapshot, the old block is simply freed.')};
+  $('#sp-r').onclick=()=>{if(!snap)return draw('There is no snapshot to roll back to.');live=snap.slice();draw('Rolled back. The live volume points to the old blocks again. It took no time, because nothing was copied.')};
+  $('#sp-x').onclick=reset;reset()});
+onShow('s-pure',()=>{const F=[['FlashArray: block, scale-up','blk',[['//XL','The largest and fastest FlashArray. For the biggest, most critical databases.'],['//X','The fast one, on TLC flash. Core banking, Oracle, VMware. Answers in about a quarter of a millisecond.'],['//C','The big one, on QLC flash. Same software as //X. DR copies, less busy applications, test systems.'],['//E','The cheapest per TB. Built to replace spinning disk for large, quiet data. This was in your 2025 file storage bid.']]],
+  ['FlashBlade: file and object, scale-out','obj',[['//S','The fast FlashBlade. Rapid restore, analytics, AI. Many blades in one chassis, each a small server.'],['//E (FlashBlade)','The big, cheaper FlashBlade. Petabytes of archive, backup and unstructured data.']]],
+  ['Not boxes','prt',[['Purity','The operating system on every array. Does the data reduction, protection and snapshots.'],['DirectFlash','Pure\'s own flash modules. No controller inside each drive: Purity manages all flash directly.'],['SafeMode','Snapshots that cannot be deleted before a timer runs out, even by an admin. The ransomware answer.'],['ActiveCluster','Synchronous, active-active between two arrays. Zero data loss, both sites live. Short distance only.'],['ActiveDR','Continuous asynchronous replication. Almost zero data loss, any distance.'],['Evergreen','The subscription. //Forever: you own it, upgrades included. //One: storage as a service, pay for use.'],['Pure1','Cloud monitoring for every array: health, forecasts, support.'],['Portworx','Storage for containers (Kubernetes). Software only.'],['Cloud Block Store','The same Purity software running in AWS or Azure.']]]];
+  const box=$('#pf'),out=$('#pf-o');F.forEach(g=>{box.append(el('h4',null,g[0]));g[2].forEach(p=>box.append(el('button',{class:'btn '+g[1],type:'button',onclick:e=>{$$('#pf .btn').forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));out.innerHTML='<b>'+p[0]+'</b><br>'+p[1]}},p[0])))});out.innerHTML='<span class="mut">Click a name.</span>'});
+onShow('s-who',()=>{const W=[['Pure Storage','FlashArray //X //XL //C //E','FlashBlade (also FlashArray file)','FlashBlade','FlashBlade, FlashArray//E'],
+  ['NetApp','AFF A-series, ASA (block only), C-series (QLC), FAS (hybrid). All run ONTAP.','ONTAP. Its home ground.','StorageGRID','ONTAP or StorageGRID as a target'],
+  ['Dell','PowerStore (mid), PowerMax (high-end), PowerVault ME5 (entry)','PowerScale (was Isilon)','ObjectScale (was ECS)','PowerProtect DD (Data Domain)'],
+  ['HPE','Alletra Storage MP B10000, Alletra 9000 / Primera, MSA (entry)','Alletra MP for file','Alletra MP X10000','StoreOnce'],
+  ['IBM','FlashSystem 5000 / 7000 / 9000, DS8000 (mainframe)','Storage Scale (was GPFS)','Cloud Object Storage, Ceph','Storage Protect, tape libraries'],
+  ['Hitachi Vantara','VSP One Block, VSP 5000 (high-end)','VSP One File (was HNAS)','VSP One Object (was HCP)','—'],
+  ['Nutanix','AOS storage, Volumes','Files','Objects','Objects as a backup target'],
+  ['Oracle','ZFS Storage Appliance, Exadata (for Oracle DB only)','ZFS Storage Appliance','—','ZDLRA (Oracle databases only)']];
+  $('#who').innerHTML='<tr><th>Vendor</th><th><span class="tg blk">Block</span></th><th><span class="tg fil">File</span></th><th><span class="tg obj">Object</span></th><th><span class="tg bak">Backup target</span></th></tr>'+W.map(r=>'<tr><td><b>'+r[0]+'</b></td>'+r.slice(1).map(c=>'<td class="hidecell shown">'+c+'</td>').join('')+'</tr>').join('');
+  $('#who').after(el('button',{class:'btn',type:'button',style:'margin-top:10px',onclick:e=>{const hide=e.currentTarget.textContent.startsWith('Hide');$$('#who .hidecell').forEach(c=>c.classList.toggle('shown',!hide));e.currentTarget.textContent=hide?'Show all answers':'Hide all, test me'}},'Hide all, test me'))});
+</script>
+</body></html>

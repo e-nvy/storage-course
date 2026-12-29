@@ -1,0 +1,203 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 8</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nd{border:2px solid var(--prt);border-radius:12px;padding:8px;display:grid;gap:6px;background:color-mix(in srgb,var(--prt) 8%,var(--card))}
+.nest{border-radius:14px;padding:12px;border:3px solid var(--c)}.nest>b{color:var(--c)}
+</style></head>
+<body data-lesson="l8"><main>
+
+<section class="step" id="s-hci" data-t="HCI: take the array apart and put it in the servers">
+<div class="vis"><div class="sc"><div class="panel"><h4>Three-tier</h4><div class="flow col" style="margin-top:10px;align-items:stretch"><div class="flow"><div class="bx">Server</div><div class="bx">Server</div><div class="bx">Server</div></div><div class="bx">SAN switches</div><div class="bx blk">Storage array</div></div><p class="sm mut" style="margin:8px 0 0">Three separate things to buy, connect and manage.</p></div>
+<div class="panel"><h4>HCI</h4><div class="flow" style="margin-top:10px"><div class="nd"><div class="bx">CPU, RAM</div><div class="bx prt">Drives</div></div><div class="nd"><div class="bx">CPU, RAM</div><div class="bx prt">Drives</div></div><div class="nd"><div class="bx">CPU, RAM</div><div class="bx prt">Drives</div></div></div><p class="sm mut" style="margin:8px 0 0">One kind of box. Software joins all drives into one pool.</p></div></div></div>
+<div class="txt">
+<p>This morning you opened a storage array. Now do the opposite: <b>remove the array completely</b>.</p>
+<p>In <b>hyperconverged infrastructure (HCI)</b>, every server (a <b>node</b>) brings its own drives. Software on the nodes joins all those drives into <b>one shared pool</b> and does everything the array's controllers used to do.</p>
+<ul><li>No separate array. No SAN switches. Only nodes and normal Ethernet.</li><li>To grow, <b>add a node</b>: more CPU, memory and storage in one step.</li></ul>
+<p>You already size Nutanix clusters for cores and memory. This lesson is the storage half that sits under those numbers.</p>
+<div class="key">HCI = compute and storage in every node, pooled by software. It scales out.</div>
+<div class="ask" data-a="There is no separate storage array or SAN. Each node has its own drives, and software pools them. You grow by adding nodes.">What is missing in HCI compared with three-tier?</div>
+</div></section>
+
+<section class="step" id="s-cvm" data-t="The CVM: a storage controller in every node">
+<div class="vis"><div class="panel"><div class="nd" style="max-width:360px;margin:0 auto"><div class="flow"><div class="bx">VM</div><div class="bx">VM</div><div class="bx">VM</div><div class="bx prt"><b>CVM</b><small>storage brain</small></div></div><div class="bx">Hypervisor (AHV or ESXi)</div><div class="bx spd">Drives of this node<small>handed straight to the CVM</small></div></div>
+<p class="sm mut ctr" style="margin:10px 0 0">One node. Every node in the cluster looks the same.</p></div></div>
+<div class="txt">
+<p>On every Nutanix node runs one special virtual machine: the <b>Controller VM (CVM)</b>. It is the storage controller.</p>
+<ul><li>The node's drives are given <b>directly</b> to the CVM, not to the hypervisor.</li><li>When a VM on that node reads or writes, the request goes to the <b>local CVM</b> first.</li><li>All the CVMs talk to each other and together form one storage system. Nutanix calls the storage software <b>AOS</b>.</li></ul>
+<div class="key">An array has two controllers for everything. Nutanix has one controller per node.</div>
+<p>This is why the CVM takes cores and memory in your sizing. Those cores are not wasted: they are the "array" you did not buy.</p>
+<div class="pic">A bank with one big head office vault (an array), compared with a strong-room and a manager in every branch (HCI), all linked so they act as one bank.</div>
+<div class="say">"In Nutanix the storage controller is software on each node. Add a node and you add a controller, so storage performance grows with the cluster."</div>
+<div class="ask" data-a="The Controller VM. It runs on every node, owns that node's drives, and serves storage to the VMs. Together the CVMs form the storage system.">What is the CVM and where does it run?</div>
+</div></section>
+
+<section class="step" id="s-lab" data-t="Cluster lab: copies, failure, self-healing">
+<div class="vis"><div class="stage" id="cl" style="height:480px"><div class="acts"><button class="btn" id="cl-w" type="button">Write a block</button><button class="btn" id="cl-h" type="button">Self-heal</button><button class="btn" id="cl-2" type="button" aria-pressed="true">RF2</button><button class="btn" id="cl-3" type="button">RF3</button><button class="btn" id="cl-x" type="button">Reset</button></div><div class="cap" id="cl-cap"></div></div></div>
+<div class="txt">
+<p>Five nodes. A VM runs on Node 1. Press <b>Write a block</b> a few times and see where the copies land.</p>
+<ol><li>With <b>RF2</b>, each block is stored twice: one copy on the VM's own node, one on another node.</li><li><b>Click a node to fail it.</b> Is every block still somewhere?</li><li>Press <b>Self-heal</b>. The cluster makes the missing copies again on the nodes that are left.</li><li>Now switch to <b>RF3</b> and fail two nodes.</li></ol>
+<div class="outs"><div class="out prt"><small>Copies of each block</small><div class="big" id="cl-rf"></div></div><div class="out"><small>Blocks fully protected</small><div class="big" id="cl-ok"></div></div></div>
+<div class="key">RF2: two copies, survives one failure. RF3: three copies, survives two.</div>
+<div class="ask" data-a="Yes, if the cluster had time and free space to self-heal after the first failure. If the second failure comes before healing finishes, blocks whose two copies were on those two nodes are lost.">With RF2, can a cluster survive two node failures, one after the other?</div>
+</div></section>
+
+<section class="step" id="s-pool" data-t="Pool, container, vDisk">
+<div class="vis"><div class="nest" style="--c:var(--mut)"><b>Storage pool</b> <span class="sm mut">every drive in the cluster</span>
+<div class="nest" style="--c:var(--prt);margin-top:8px"><b>Storage container</b> <span class="sm mut">a slice with rules: RF2 or RF3, compression, erasure coding</span>
+<div class="flow" style="margin-top:8px;justify-content:flex-start"><div class="bx blk">vDisk<small>disk of VM 1</small></div><div class="bx blk">vDisk<small>disk of VM 2</small></div><div class="bx blk">vDisk<small>disk of VM 3</small></div></div></div></div></div>
+<div class="txt">
+<p>Nutanix storage has three levels. Learn them once and the Prism screens make sense.</p>
+<ol><li><b>Storage pool:</b> all the drives of all the nodes together. Usually one per cluster.</li><li><b>Storage container:</b> a logical slice of the pool where you set the <b>rules</b>: replication factor, compression, deduplication, erasure coding. The hypervisor sees it as a datastore.</li><li><b>vDisk:</b> one virtual disk of one VM, living in a container.</li></ol>
+<p>Compare with an array: pool of drives, then volumes given to servers. Same idea, different words.</p>
+<div class="key">Pool = all drives. Container = the rules. vDisk = a VM's disk.</div>
+<div class="say">"We would keep production in an RF2 container with compression on, and anything that must survive two failures in an RF3 container."</div>
+<div class="ask" data-a="On the storage container.">Where do you set RF2 or RF3: on the pool, the container or the vDisk?</div>
+</div></section>
+
+<section class="step" id="s-wr" data-t="How a write works: OpLog first">
+<div class="vis"><div class="panel"><div class="flow col" style="align-items:stretch">
+<div class="bx">1. VM writes<small>to the CVM on its own node</small></div>
+<div class="bx spd">2. OpLog on local flash<small>and at the same time the OpLog of one other node (RF2)</small></div>
+<div class="bx obj">3. OK back to the VM</div>
+<div class="bx prt">4. Later: drained into the extent store<small>the main data area, on all drives</small></div></div></div></div>
+<div class="txt">
+<p>The pattern is the one you learnt this morning for arrays: <b>make it safe quickly, tidy up later</b>.</p>
+<ul><li>The <b>OpLog</b> is a fast write journal on each node's flash. A new write lands there, and is copied to the OpLog of another node. Then the VM gets its OK.</li><li>In the background the data is moved into the <b>extent store</b>, the main storage area.</li></ul>
+<div class="key">OpLog = Nutanix's NVRAM. Extent store = where the data finally lives.</div>
+<p>Two more ideas:</p>
+<ul><li><b>Data locality:</b> a VM's data is kept on the node where the VM runs, so reads are local and fast. If the VM moves, its data follows over time.</li><li>The second copy always goes over the <b>network</b> to another node. That is why Nutanix nodes need fast, redundant Ethernet: 10 GbE at least, usually 25.</li></ul>
+<div class="trap">Every write crosses the network to reach another node. A weak or shared network makes all storage slow. In HCI the network <b>is</b> the back-end of your storage.</div>
+<div class="ask" data-a="The OpLog: a fast write journal on flash. A write is safe once it is in the local OpLog and in the OpLog of another node. It plays the same role as NVRAM in an array.">What is the OpLog, and what is it like in an array?</div>
+</div></section>
+
+<section class="step wide" id="s-svc" data-t="The services by name">
+<div class="txt" style="max-width:none"><p>Inside each CVM run several services. These names come up often. Each has one job. <b>Click to check yourself.</b></p>
+<div class="wrap"><table class="tb"><tr><th>Name</th><th>Its one job (click to reveal)</th><th>Memory hook</th></tr>
+<tr><td><b>Stargate</b></td><td class="hidecell">Handles all reads and writes. The data path.</td><td>The <b>gate</b> every I/O passes through</td></tr>
+<tr><td><b>Cassandra</b></td><td class="hidecell">Stores the metadata: which block of which vDisk is on which drive.</td><td>She <b>knows where everything is</b></td></tr>
+<tr><td><b>Curator</b></td><td class="hidecell">Background housekeeping: rebalancing drives, healing, cleaning up, erasure coding.</td><td>A museum <b>curator</b> tidies the collection</td></tr>
+<tr><td><b>Zookeeper</b></td><td class="hidecell">Keeps the cluster configuration and decides who is in charge.</td><td>Keeps the <b>animals in order</b></td></tr>
+<tr><td><b>Prism</b></td><td class="hidecell">The management screen. Prism Element for one cluster, Prism Central for many.</td><td>You <b>look through</b> a prism</td></tr>
+<tr><td><b>Cerebro</b></td><td class="hidecell">Replication and disaster recovery.</td><td>The <b>brain</b> that plans for disaster</td></tr></table></div>
+<div class="nx">This connects to the real cluster failure later in this lesson. The drive that was lost on the second node held <b>metadata</b>: Cassandra's data. Without the map of where things are, the data itself cannot be read, even when it is still on the drives.</div></div>
+</section>
+
+<section class="step" id="s-cap" data-t="Nutanix capacity maths">
+<div class="vis"><div class="panel">
+<div class="row"><label>Nodes</label><input type="number" id="n-n" value="4" min="3" style="width:70px"><label>Drives each</label><input type="number" id="n-d" value="6" style="width:70px"><label>TB each</label><input type="number" id="n-s" value="3.84" step="0.01" style="width:90px"></div>
+<div class="row" style="margin:10px 0"><button class="btn prt" id="n-2" type="button">RF2</button><button class="btn prt" id="n-3" type="button">RF3</button></div>
+<div id="n-o"></div><p class="sm mut" style="margin:8px 0 0">The 10% system share is an assumption for learning. Always confirm in Nutanix Sizer.</p></div></div>
+<div class="txt">
+<p>Four steps take you from drives to usable space:</p>
+<ol><li><b>Raw:</b> nodes × drives × size. Convert TB to TiB (× 0.91).</li><li><b>Keep room to heal:</b> the cluster must be able to lose a node and rebuild. So set aside the space of <b>one node</b> for RF2, <b>two nodes</b> for RF3. This is the "N+1" you already use for compute.</li><li><b>System share:</b> the CVM and metadata use some space.</li><li><b>Divide by the replication factor:</b> 2 or 3.</li></ol>
+<div class="key">Usable ≈ raw × (nodes − 1) ÷ nodes ÷ 2, for RF2. A little under half.</div>
+<p>Data reduction (compression, erasure coding) comes <b>on top</b>, as a bonus. Size without it unless the customer accepts the assumption in writing.</p>
+<div class="you">A good habit in proposals: count real space only, with no compression or deduplication, unless the client agrees a ratio in writing.</div>
+<div class="ask" data-a="Enough free space for one node's worth of data (with RF2), so that after a node fails the cluster can re-create the lost copies on the remaining nodes.">What does "N+1" mean for storage in a Nutanix cluster?</div>
+</div></section>
+
+<section class="step wide" id="s-ds" data-t="Data services and the add-ons">
+<div class="txt" style="max-width:none"><div class="grid">
+<div class="card prt"><b>Compression</b><br>On by default for new containers. Works inline as data is written.</div>
+<div class="card prt"><b>Erasure coding (EC-X)</b><br>For data that has gone cold, replace the second full copy with parity. Wins back space. Needs at least 4 nodes, and suits data that is not rewritten often.</div>
+<div class="card prt"><b>Snapshots and clones</b><br>Pointer-based, like the array snapshots from this morning. Instant.</div>
+<div class="card blk"><b>Volumes</b><br><span class="tg blk">Block</span> storage over iSCSI for servers outside the cluster, such as a physical database.</div>
+<div class="card fil"><b>Files</b><br><span class="tg fil">File</span> shares over SMB and NFS, served by a few file-server VMs on the cluster.</div>
+<div class="card obj"><b>Objects</b><br><span class="tg obj">Object</span> storage with S3 and Object Lock, on the same cluster.</div></div>
+<div class="key">Nutanix can serve block, file and object from one cluster. The three colours again.</div>
+<div class="say">"You do not need a separate NAS for department shares. Nutanix Files can run on the same cluster, if we size the extra capacity."</div>
+<div class="ask" data-a="Volumes (block over iSCSI), Files (SMB and NFS) and Objects (S3).">Name the three Nutanix add-ons for block, file and object.</div></div>
+</section>
+
+<section class="step wide" id="s-dr" data-t="Disaster recovery on Nutanix">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb">
+<tr><th>Mode</th><th>Data you can lose (RPO)</th><th>How it works</th><th>Needs</th></tr>
+<tr><td><b>Async</b></td><td>1 hour or more</td><td>Snapshots are taken on a schedule and shipped to the other cluster.</td><td>Any distance</td></tr>
+<tr><td><b>NearSync</b></td><td>About 1 to 15 minutes, down to seconds on recent versions</td><td>Very frequent lightweight snapshots.</td><td>All-flash, good link</td></tr>
+<tr><td><b>Synchronous / Metro</b></td><td><span class="tg rep">Zero</span></td><td>Every write goes to both sites before the VM gets its OK.</td><td>Round-trip delay of 5 ms or less, and a <b>witness</b> at a third place</td></tr></table></div>
+<p>You set these as <b>protection policies</b> in Prism Central, and <b>recovery plans</b> say which VMs start in which order at the DR site.</p>
+<div class="key">Async: hours. NearSync: minutes. Metro: zero, but only when the sites are close.</div>
+<p class="mut">Why "close"? That is the big question of tomorrow's Lesson 10. For now remember the number: <b>5 ms round trip</b>.</p>
+<div class="ask" data-a="Synchronous (Metro) replication, which needs a round-trip delay of 5 ms or less between sites, plus a witness.">A bank wants zero data loss between two Nutanix sites. Which mode, and what is the network condition?</div></div>
+</section>
+
+<section class="step wide" id="s-vs" data-t="HCI or a storage array?">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb">
+<tr><th>Choose HCI when...</th><th>Choose an array when...</th></tr>
+<tr><td>The workload is mostly virtual machines or virtual desktops</td><td>There are big physical servers: Oracle RAC, AIX, mainframe</td></tr>
+<tr><td>Compute and storage grow together</td><td><b>Storage grows much faster than compute</b>. You would be buying servers just to get drives.</td></tr>
+<tr><td>The team is small and wants one screen</td><td>A few databases need the very lowest, steadiest latency</td></tr>
+<tr><td>Branches, DR sites, new platforms</td><td>The bank already has an FC SAN and the skills</td></tr>
+<tr><td>They want to grow in small steps</td><td>Software is licensed per core, and extra nodes mean extra licences</td></tr></table></div>
+<p>It is not either-or any more. Nutanix has <b>storage-only nodes</b> (capacity without extra hypervisor licences). And since 2025 Nutanix can run on <b>external storage</b> such as Pure FlashArray, so the compute and storage can scale apart.</p>
+<div class="key">HCI for VMs that grow evenly. An array when storage grows alone, or a database needs it.</div>
+<div class="say">"Most of your VMs fit well on Nutanix. For the core database I would keep a dedicated all-flash array: it grows on its own, and Oracle is licensed per core."</div>
+<div class="ask" data-a="When storage grows much faster than compute, for very large or physical databases, or when per-core software licensing makes extra nodes expensive.">Give two situations where you would not suggest HCI.</div></div>
+</section>
+
+<section class="step" id="s-story" data-t="A real cluster failure: the lesson in it">
+<div class="txt">
+<div class="nx">A real case: a 3-node cluster stopped. One node had dropped out earlier. Later a second node lost an SSD that held metadata. The cluster was brought back and all the VMs returned.</div>
+<p>You can now explain <b>why</b> it happened, in storage terms:</p>
+<ol><li><b>RF2 survives one failure.</b> A 3-node cluster is the smallest that can run RF2.</li><li>With one node already out, the cluster had <b>no spare node to heal onto</b>. It ran with a single copy of some data: the danger window from Lesson 4, held open for months.</li><li>The second failure hit <b>metadata</b>. Without the map, the data could not be found.</li></ol>
+<h3>What you would tell a client</h3>
+<ul><li>Three nodes is a minimum, not a comfortable number. Four gives room to heal.</li><li>Watch the alerts. Fix the first failure quickly.</li><li>A cluster is not its own backup. Keep a copy <b>outside</b> it.</li></ul>
+<div class="say">"With three nodes and RF2 you are protected against one failure, but you cannot self-heal after it. A fourth node gives the cluster room to rebuild on its own."</div>
+<div class="trap">When you describe a deployment to anyone outside the project, never mention IP addresses or passwords.</div>
+</div></section>
+
+<section class="step wide" id="s-vsan" data-t="VMware vSAN in one screen">
+<div class="txt" style="max-width:none"><p>You will meet vSAN in the same deals. It is the same HCI idea with different words.</p>
+<div class="wrap"><table class="tb"><tr><th>Idea</th><th>Nutanix</th><th>VMware vSAN</th></tr>
+<tr><td>Storage software runs...</td><td>In a Controller VM on each node</td><td>Inside the ESXi hypervisor itself</td></tr>
+<tr><td>How many failures to survive</td><td>Replication factor: RF2, RF3</td><td>Failures to tolerate: FTT=1, FTT=2</td></tr>
+<tr><td>Copies or parity</td><td>Copies by default, EC-X for cold data</td><td>Mirror (RAID 1) or parity (RAID 5 / 6), chosen per VM by storage policy</td></tr>
+<tr><td>Management</td><td>Prism</td><td>vCenter</td></tr>
+<tr><td>Hypervisor</td><td>AHV or ESXi</td><td>ESXi only</td></tr>
+<tr><td>Two sites, zero loss</td><td>Metro, 5 ms, witness</td><td>Stretched cluster, 5 ms, witness</td></tr></table></div>
+<div class="key">RF in Nutanix = FTT in vSAN. Same question: how many failures can we survive?</div></div>
+</section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li>HCI: no array, drives in every node, pooled by software.</li>
+<li>The <b>CVM</b> is a storage controller on every node.</li>
+<li><b>RF2</b> = 2 copies, survive 1. <b>RF3</b> = 3 copies, survive 2, needs 5 nodes.</li>
+<li><b>Pool → container → vDisk.</b> Rules are set on the container.</li>
+<li>Writes go to the <b>OpLog</b> on two nodes, then the OK, then the extent store.</li>
+<li>Usable ≈ a little under <b>half</b> of raw with RF2, after keeping room to heal.</li>
+<li>DR: Async (hours), NearSync (minutes), Metro (zero, 5 ms).</li>
+<li>HCI for evenly growing VMs. Arrays when storage grows alone.</li></ul>
+<div class="key">Teach it back: explain to a client, in 30 seconds, why 100 TB of raw disk in Nutanix gives them about 40 TB to use.</div>
+<p class="mut">That finishes Day 4. You now know how the boxes work. Tomorrow: how the data survives disasters.</p></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,fmt,scene3d}=Course;
+onShow('s-lab',()=>{const COL=['#ff7a3d','#3aa0d0','#46b873','#ffc83d','#ff9ec4','#63d4e8'];let rf=2,blocks=[],dead=new Set(),nodes=[],cubes=[];
+  const X=i=>-320+i*160;
+  const sc=scene3d($('#cl'),{rx:-20,ry:-22,W:900,H:560,onPick:k=>{if(k==null)return;const i=+k;dead.has(i)?dead.delete(i):dead.add(i);draw(dead.has(i)?'Node '+(i+1)+' has failed. Its copies are gone. Check: is every block still on another node? Then press Self-heal.':'Node '+(i+1)+' is repaired and empty. Press Self-heal to use it again.')}});
+  for(let i=0;i<5;i++){nodes.push([sc.cub({w:136,h:56,d:170,x:X(i),y:150,c:'#5f778b',p:String(i),txt:{front:'Node '+(i+1),top:''}}),sc.cub({w:56,h:40,d:60,x:X(i)-34,y:100,z:40,c:'#7a58e8',p:String(i),txt:{front:'CVM'}})])}
+  sc.cub({w:60,h:34,d:60,x:X(0)-34,y:60,z:40,c:'#dbe3e9',cls:'dk',txt:{front:'VM'}});
+  function draw(msg){cubes.forEach(c=>c.remove());cubes=[];const cnt=[0,0,0,0,0];
+    blocks.forEach((b,bi)=>b.n.forEach(n=>{const k=cnt[n]++;const c=sc.cub({w:44,h:26,d:44,x:X(n)+36,y:104-k*30,z:-30,c:COL[bi%6],cls:(bi%6===3?'dk ':'')+(dead.has(n)?'dead':''),txt:{front:String.fromCharCode(65+bi)}});cubes.push(c)}));
+    nodes.forEach((g,i)=>g.forEach(c=>c.classList.toggle('dead',dead.has(i))));
+    const alive=b=>b.n.filter(n=>!dead.has(n)).length,lost=blocks.filter(b=>alive(b)===0).length,full=blocks.filter(b=>alive(b)>=rf).length;
+    $('#cl-rf').textContent=rf;$('#cl-ok').textContent=blocks.length?full+' of '+blocks.length:'–';
+    $('#cl-cap').innerHTML=lost?'<b style="color:#ff8a8a">DATA LOST:</b> '+lost+' block'+(lost>1?'s have':' has')+' no copy left. '+(msg||''):(msg||'Press "Write a block". The VM lives on Node 1.')}
+  $('#cl-w').onclick=()=>{if(blocks.length>=6)return draw('Six blocks is enough for the picture. Now fail a node.');const up=[0,1,2,3,4].filter(i=>!dead.has(i));if(up.length<rf)return draw('Not enough healthy nodes to write with RF'+rf+'.');
+    const first=up.includes(0)?0:up[0],rest=up.filter(i=>i!==first),n=[first];for(let k=0;k<rf-1;k++)n.push(rest[(blocks.length+k)%rest.length]);blocks.push({n:[...new Set(n)]});draw('Block '+String.fromCharCode(64+blocks.length)+' written: one copy on the VM\'s own node, '+(rf-1)+' on '+(rf>2?'other nodes':'another node')+'.')};
+  $('#cl-h').onclick=()=>{let made=0;blocks.forEach(b=>{b.n=b.n.filter(n=>!dead.has(n));if(!b.n.length)return;const up=[0,1,2,3,4].filter(i=>!dead.has(i)&&!b.n.includes(i));while(b.n.length<rf&&up.length){b.n.push(up.splice((made++)%up.length,1)[0])}});
+    draw(made?'Self-healed: '+made+' missing cop'+(made>1?'ies were':'y was')+' made again on healthy nodes. Full protection is back, with no one touching it.':'Nothing to heal.')};
+  const setrf=r=>{rf=r;blocks=[];dead.clear();$('#cl-2').setAttribute('aria-pressed',r===2);$('#cl-3').setAttribute('aria-pressed',r===3);draw()};
+  $('#cl-2').onclick=()=>setrf(2);$('#cl-3').onclick=()=>setrf(3);$('#cl-x').onclick=()=>setrf(rf);setrf(2)});
+onShow('s-cap',()=>{let rf=2;const f=()=>{const n=Math.max(3,+$('#n-n').value||3),d=+$('#n-d').value||0,s=+$('#n-s').value||0,raw=n*d*s,tib=raw*.9095,fl=rf===2?1:2,heal=tib*(n-fl)/n,sys=heal*.9,us=sys/rf;
+  $('#n-2').setAttribute('aria-pressed',rf===2);$('#n-3').setAttribute('aria-pressed',rf===3);
+  $('#n-o').innerHTML=(rf===3&&n<5?'<p class="trap" style="margin:0 0 10px">RF3 needs at least 5 nodes.</p>':'')+[['Raw',raw,' TB','var(--mut)',raw],['Raw in TiB',tib,' TiB','var(--mut)',tib],['After room to heal ('+fl+' node'+(fl>1?'s':'')+')',heal,' TiB','var(--prt)',heal],['After system share (10%)',sys,' TiB','var(--prt)',sys],['Usable, divided by RF'+rf,us,' TiB','var(--obj)',us]]
+    .map(x=>'<div style="display:grid;grid-template-columns:190px 1fr 100px;gap:10px;align-items:center;margin:6px 0;font-size:.9rem"><span>'+x[0]+'</span><div class="meter" style="margin:0"><i style="width:'+(100*x[4]/(raw||1))+'%;--c:'+x[3]+'"></i></div><b style="text-align:right">'+fmt(x[1],1)+x[2]+'</b></div>').join('')+'<p style="margin:8px 0 0;font-weight:600">Usable is about '+fmt(100*us/(tib||1),0)+'% of raw.</p>'};
+  ['n-n','n-d','n-s'].forEach(i=>$('#'+i).oninput=f);$('#n-2').onclick=()=>{rf=2;f()};$('#n-3').onclick=()=>{rf=3;f()};f()});
+</script>
+</body></html>

@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review cards</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.fc .face{border-left:10px solid var(--c,var(--line));position:relative}.fc .tag{position:absolute;top:10px;left:14px;font:600 .75rem "Segoe UI",sans-serif;color:var(--mut)}
+.fc .hint{position:absolute;bottom:10px;left:0;right:0;font:400 .8rem "Segoe UI",sans-serif;color:var(--mut)}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.gr .btn{padding:12px 6px;text-align:center}.gr small{display:block;font-weight:400;color:var(--mut);font-size:.75rem}
+.boxes{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:680px;margin:18px auto 0}.boxes div{text-align:center;border-radius:10px;padding:6px 2px;background:var(--card);border:1px solid var(--line);font-size:.75rem;color:var(--mut)}.boxes b{display:block;font:700 1.2rem Bahnschrift,sans-serif;color:var(--ink)}
+.pb{height:8px;border-radius:5px;background:var(--line);max-width:680px;margin:0 auto 14px;overflow:hidden}.pb i{display:block;height:100%;background:var(--bak);transition:width .3s}
+</style></head>
+<body>
+<div class="page" style="padding-top:24px">
+<div class="fc"><h1>Review cards</h1><p class="mut" id="sub"></p></div>
+<div id="stage"></div>
+<div class="boxes" id="boxes"></div>
+<div class="fc" style="margin-top:22px"><div class="row" id="opts"></div>
+<p class="mut sm" style="margin-top:14px"><b>How it works.</b> Read the question. Say the answer out loud. Then turn the card and mark yourself honestly. A missed card comes back today and again tomorrow. A card you know moves up one box and comes back after 1, 2, 4, 8, 16, then 30 days. Keys: Space turns the card; 1, 2, 3 mark it.</p></div>
+</div>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,store,today,addDays,LESSONS}=Course;Course.header('Review cards','review');
+const GAP=[0,1,2,4,8,16,30],SESSION=20,t=today();
+let all=store.get('cardsAll',false),queue=[],total=0,cur=null,flipped=false,stats={ok:0,mid:0,no:0};
+function deck(){const done=store.get('done',{}),out=[];LESSONS.forEach((L,n)=>{if(all||done[L.id])((BANK[L.id]||{}).cards||[]).forEach((c,i)=>out.push({id:L.id+'.'+i,q:c[0],a:c[1],L:L,n:n+1}))});return out}
+function build(more){const cs=store.get('cards',{}),d=deck();
+  let dueOld=d.filter(c=>cs[c.id]&&cs[c.id].d<=t).sort((a,b)=>cs[a.id].d<cs[b.id].d?-1:1),fresh=d.filter(c=>!cs[c.id]);
+  queue=dueOld.concat(fresh).slice(0,SESSION);total=queue.length;stats={ok:0,mid:0,no:0};
+  const left=dueOld.length+fresh.length;
+  $('#sub').textContent=d.length?(left?left+' card'+(left>1?'s':'')+' waiting. This round: '+total+'.':'Nothing is due today. Well done.'):'';
+  boxes(d,cs);next()}
+function boxes(d,cs){const n=[0,0,0,0,0,0,0];d.forEach(c=>{n[cs[c.id]?cs[c.id].b:0]++});$('#boxes').innerHTML='';
+  ['New','1 day','2 days','4 days','8 days','16 days','30 days'].forEach((l,i)=>$('#boxes').append(el('div',null,'<b>'+n[i]+'</b>'+l)))}
+function next(){const S=$('#stage');S.innerHTML='';flipped=false;
+  if(!deck().length){S.append(el('div',{class:'fc'},'<div class="card"><h3>No cards yet</h3><p>Cards open when you finish a lesson and its quiz. Finish Lesson 1 and its cards will be here.</p><a class="btn pri" href="lesson-01-what-storage-is.html">Open Lesson 1 →</a></div>'));cur=null;return}
+  if(!queue.length){cur=null;const cs=store.get('cards',{}),d=deck(),left=d.filter(c=>!cs[c.id]||cs[c.id].d<=t).length;
+    const w=el('div',{class:'fc'});w.append(el('div',{class:'card ctr'},total?'<div class="big obj">Round done</div><p style="margin-top:8px">Knew it: <b>'+stats.ok+'</b> · Almost: <b>'+stats.mid+'</b> · Missed: <b>'+stats.no+'</b></p><p class="mut">'+(left?left+' more cards are waiting. Take a short break first: several short rounds beat one long one.':'That is everything for today. Come back tomorrow.')+'</p>':'<div class="big obj">All clear</div><p style="margin-top:8px">No cards are due today. Come back tomorrow, or go on with the next lesson.</p>'));
+    const r=el('div',{class:'row',style:'justify-content:center'});if(left)r.append(el('button',{class:'btn pri',type:'button',onclick:()=>build()},'Another round →'));r.append(el('a',{class:'btn',href:'home.html'},'Home'));w.append(r);S.append(w);boxes(d,cs);return}
+  cur=queue[0];const w=el('div',{class:'fc '+cur.L.c});
+  w.append(el('div',{class:'pb'},'<i style="width:'+Math.round((total-queue.length)/Math.max(total,1)*100)+'%"></i>'));
+  const f=el('div',{class:'face',tabindex:0,role:'button',onclick:flip});f.innerHTML='<span class="tag">Lesson '+cur.n+' · '+cur.L.t+'</span><div>'+cur.q+'</div><span class="hint">Say it out loud, then click to turn</span>';
+  w.append(f);S.append(w)}
+function flip(){if(!cur||flipped)return;flipped=true;const w=$('#stage .fc'),f=$('.face',w);f.classList.add('back');f.onclick=null;
+  f.innerHTML='<span class="tag">'+cur.q+'</span><div>'+cur.a+'</div>';
+  const g=el('div',{class:'gr'});[['no','Missed it','again today','bad'],['mid','Almost','tomorrow','spd'],['ok','Knew it','later','obj']].forEach(([k,l,s,c],i)=>g.append(el('button',{class:'btn '+c,type:'button',onclick:()=>grade(k)},(i+1)+'. '+l+'<small>'+s+'</small>')));w.append(g)}
+function grade(k){if(!cur||!flipped)return;const cs=store.get('cards',{}),r=cs[cur.id]||{b:0,d:t},c=queue.shift();
+  if(!c._g){stats[k]++;c._g=1}
+  if(k==='ok'){r.b=Math.min(6,(c._miss?0:r.b)+1);r.d=addDays(t,GAP[r.b])}
+  else if(k==='mid'){r.b=Math.max(1,Math.min(r.b,2));r.d=addDays(t,1)}
+  else{r.b=1;r.d=addDays(t,1);c._miss=1;queue.splice(Math.min(queue.length,3),0,c)}
+  cs[cur.id]=r;store.set('cards',cs);boxes(deck(),cs);next()}
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){if(cur&&!flipped){e.preventDefault();flip()}}else if(flipped&&'123'.includes(e.key))grade(['no','mid','ok'][+e.key-1])});
+const ob=el('button',{class:'btn',type:'button','aria-pressed':all,onclick:()=>{all=!all;store.set('cardsAll',all);ob.setAttribute('aria-pressed',all);build()}},'Include lessons I have not finished yet');$('#opts').append(ob);
+build();
+</script>
+</body></html>

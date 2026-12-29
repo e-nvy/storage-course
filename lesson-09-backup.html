@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 9</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:210px;margin:14px 0 4px}
+.wk button{border:0;border-radius:8px 8px 0 0;background:color-mix(in srgb,var(--bak) 30%,var(--card));color:var(--ink);font:700 .8rem Bahnschrift,sans-serif;cursor:pointer;display:grid;place-items:end center;padding:0 0 4px;min-height:26px;transition:.25s}
+.wk button.need{background:var(--bak);color:#fff}.wk button.pick{outline:3px solid var(--spd);outline-offset:2px}
+.wkd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:.8rem;color:var(--mut);font-weight:600}
+.n5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.n5 div{border-radius:14px;padding:12px 6px;text-align:center;background:color-mix(in srgb,var(--bak) 13%,var(--card));border:2px solid var(--bak)}
+.n5 b{display:block;font:700 2.6rem Bahnschrift,sans-serif;color:var(--bak);line-height:1}.n5 span{font-size:.82rem}
+.zn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style></head>
+<body data-lesson="l9"><main>
+
+<section class="step" id="s-why" data-t="Backup is a time machine">
+<div class="vis"><div class="panel"><p style="margin-top:0"><b>What each protection can undo:</b></p>
+<div class="flow col" style="align-items:stretch"><div class="bx prt">RAID<small>a failed drive</small></div><div class="bx prt">Snapshot<small>the last hours, if the box is alive</small></div><div class="bx rep">Replication<small>a lost site. But it copies mistakes too.</small></div><div class="bx bak"><b>Backup</b><small>mistakes, corruption, attacks, and anything from weeks or years ago</small></div></div></div></div>
+<div class="txt">
+<p>Day 5 is about survival. This lesson is <span class="tg bak">backup</span>. The next is <span class="tg rep">replication</span>. On Day 1 you learnt they are different jobs. Now you learn how each one works.</p>
+<p>A backup is a <b>separate copy</b> of the data, from an <b>earlier time</b>, kept on a <b>different system</b>. Its whole purpose is to let you <b>go back</b>.</p>
+<p>That means nobody actually wants a backup. They want a <b>restore</b>. A backup that restores too slowly, or not at all, is worth nothing.</p>
+<div class="key">Backup is the product nobody wants. Restore is the product everybody needs.</div>
+<div class="say">"How fast do you need to be back, and how far back must you be able to go?" Those two answers design the whole backup system.</div>
+<div class="ask" data-a="A snapshot lives inside the same storage system. If the box is lost, hacked or corrupted, the snapshot goes with it. A backup is on a different system.">Why is a snapshot not a backup?</div>
+</div></section>
+
+<section class="step" id="s-parts" data-t="The four parts of every backup system">
+<div class="vis"><div class="panel"><div class="flow col" style="align-items:stretch"><div class="bx">1. Source<small>VMs, databases, file servers. An <b>agent</b> or the hypervisor reads the data.</small></div><div class="bx bak">2. Backup server<small>the brain: schedules, policies and the <b>catalog</b> (the list of what is where)</small></div><div class="bx bak">3. Data mover<small>the muscle: pulls data from the source and pushes it to the target</small></div><div class="bx obj">4. Target<small>where copies are kept: disk, appliance, object storage, tape, cloud</small></div></div></div>
+<div class="wrap" style="margin-top:12px"><table class="tb"><tr><th></th><th>Veeam</th><th>Commvault</th><th>NetBackup</th></tr>
+<tr><td>Brain</td><td>Backup server</td><td>CommServe</td><td>Primary server</td></tr><tr><td>Data mover</td><td>Proxy</td><td>MediaAgent</td><td>Media server</td></tr><tr><td>Target</td><td>Repository</td><td>Library</td><td>Storage unit</td></tr></table></div></div>
+<div class="txt">
+<p>Every backup product has the same four parts. Only the names change. The small table shows the three names you will hear most.</p>
+<ul><li>The <b>catalog</b> is as precious as the backups. Without the list, you have a pile of data and no way to find anything.</li>
+<li>The <b>data mover</b> sets the speed. More data movers and more network, more TB per hour.</li>
+<li>The <b>target</b> is where storage vendors come in. A FlashBlade, a Data Domain or a tape library is a target.</li></ul>
+<div class="key">Brain, muscle, target. The backup software is the brain and muscle. The storage you sell is the target.</div>
+<div class="you">In one object storage RFP, the bank's Commvault was the brain and muscle, and the proposed FlashBlade was the target. That is why the RFP asked for Commvault certification.</div>
+<div class="ask" data-a="The data mover. In Veeam it is the proxy, in Commvault the MediaAgent, in NetBackup the media server.">Which part moves the data, and what is it called in Commvault?</div>
+</div></section>
+
+<section class="step" id="s-types" data-t="Full, incremental, differential">
+<div class="vis"><div class="panel"><div class="row" id="bk-b"></div><div class="wk" id="bk-w"></div><div class="wkd"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+<div class="outs"><div class="out bak"><small>Space for the week</small><div class="big" id="bk-s"></div></div><div class="out"><small>Pieces needed to restore</small><div class="big" id="bk-n"></div></div></div><p id="bk-t" style="margin:0;font-weight:600"></p></div></div>
+<div class="txt">
+<p>The data is 100 TB and 5 TB of it changes each day. Choose a method. Then <b>click a day</b> as if you had to restore to that day, and see which pieces are needed.</p>
+<ul><li><b>Full:</b> copy everything.</li><li><b>Incremental:</b> copy only what changed since the <b>last backup</b> of any kind. Small and fast, but a restore needs the whole chain.</li><li><b>Differential:</b> copy what changed since the <b>last full</b>. Grows each day, but a restore needs only two pieces.</li><li><b>Incremental forever:</b> one full at the start, then only incrementals. The software joins them into a ready-made <b>synthetic full</b> on the target, so a restore is one step.</li></ul>
+<div class="key">Incremental: since the last backup. Differential: since the last full.</div>
+<p class="mut">Modern products mostly use incremental forever. They track changed blocks, so each night they read only what changed.</p>
+<div class="ask" data-a="Incremental copies what changed since the last backup of any kind. Differential copies everything changed since the last full backup.">Incremental versus differential?</div>
+</div></section>
+
+<section class="step" id="s-ret" data-t="Retention: how far back can you go?">
+<div class="vis"><div class="wrap"><table class="tb"><tr><th>Keep</th><th>How many</th><th>What it lets you do</th></tr>
+<tr><td><b>Daily</b> copies</td><td>last 30 days</td><td>Undo this week's mistake</td></tr>
+<tr><td><b>Weekly</b> copies</td><td>last 8 weeks</td><td>Go back before a slow corruption</td></tr>
+<tr><td><b>Monthly</b> copies</td><td>last 12 months</td><td>Month-end reports, audits</td></tr>
+<tr><td><b>Yearly</b> copies</td><td>7 to 10 years</td><td>Regulation and legal cases</td></tr></table></div><p class="sm mut">Example numbers. Each bank sets its own from its regulations and policies.</p></div>
+<div class="txt">
+<p><b>Retention</b> is how long each backup is kept before it is deleted. More retention means more copies, and more copies means more space.</p>
+<p>Nobody keeps every daily copy for ten years. The usual scheme keeps <b>many recent</b> copies and <b>few old</b> ones. It is called <b>GFS</b>: grandfather, father, son. Yearly, monthly, daily.</p>
+<p>Retention is usually different per site and per copy: for example 30 days on fast disk at DC for quick restores, and 7 years on object or tape for compliance.</p>
+<div class="key">Retention decides capacity. Always ask: daily, weekly, monthly, yearly. How many of each?</div>
+<div class="say">"What are your retention rules: how many daily, weekly, monthly and yearly copies, and are they the same at DC and DR?"</div>
+<div class="ask" data-a="Grandfather-father-son: keep many recent daily copies, fewer weekly and monthly ones, and a few yearly ones for long-term retention.">What is GFS retention?</div>
+</div></section>
+
+<section class="step" id="s-dd" data-t="Why backups shrink so well">
+<div class="vis"><div class="panel"><p style="margin-top:0"><b>Monday's full</b></p><div class="meter"><i style="width:100%;--c:var(--bak)"></i></div><p style="margin:10px 0 0"><b>Tuesday's full</b> <span class="sm mut">95% is identical to Monday</span></p><div class="meter"><i style="width:95%;--c:var(--line)"></i><i style="width:5%;--c:var(--bak)"></i></div><p style="margin:10px 0 0"><b>Stored after deduplication</b></p><div class="meter"><i style="width:52%;--c:var(--bak)"></i></div><p class="sm mut" style="margin:8px 0 0">Two fulls of 100 TB need about 105 TB, not 200, and compression shrinks that further.</p></div>
+<div class="zn" style="margin-top:12px"><div class="card" style="margin:0"><b>Source-side</b><br><span class="sm">Remove repeats <b>before</b> sending. Saves network. Uses CPU on the client.</span></div><div class="card" style="margin:0"><b>Target-side</b><br><span class="sm">Send everything, remove repeats <b>at the target</b>. Simple for clients, needs a strong appliance.</span></div></div></div>
+<div class="txt">
+<p>Today's data is almost the same as yesterday's. <b>Deduplication</b> stores each identical piece once and keeps pointers for the rest. Backup is the workload where it works best.</p>
+<p>That is why backup vendors quote ratios like 10:1 or 20:1. But read them carefully:</p>
+<ul><li>The ratio comes mostly from <b>keeping many similar copies</b>. With long retention and weekly fulls it is high. With incremental forever it is low, because you never stored the repeats in the first place.</li><li>The <b>first</b> full only shrinks about 2:1 from compression.</li><li>Encrypted or already-compressed data hardly shrinks at all.</li></ul>
+<div class="trap">Do not count it twice. If the backup software has already deduplicated, the storage under it sees unique, compressed data and reduces close to 1:1. Size a backup <b>target</b> on real capacity.</div>
+<div class="ask" data-a="Because each day's data is almost the same as the previous day's, so most blocks are repeats. The more similar copies you keep, the higher the ratio.">Why does backup data deduplicate so well?</div>
+</div></section>
+
+<section class="step" id="s-size" data-t="Sizing: front-end and back-end">
+<div class="vis"><div class="panel">
+<div class="row"><label style="min-width:170px">Data to protect (front-end)</label><input type="number" id="z-f" value="50"><span>TB</span></div>
+<div class="row" style="margin:6px 0"><label style="min-width:170px">Changes each day</label><input type="number" id="z-c" value="5"><span>%</span></div>
+<div class="row"><label style="min-width:170px">Keep daily copies for</label><input type="number" id="z-d" value="30"><span>days</span></div>
+<div class="row" style="margin:6px 0"><label style="min-width:170px">Data reduction</label><input type="number" id="z-r" value="2" step="0.5"><span>: 1</span></div>
+<div class="row"><label style="min-width:170px">Growth allowance</label><input type="number" id="z-g" value="20"><span>%</span></div>
+<div id="z-o" style="margin-top:12px"></div></div></div>
+<div class="txt">
+<p>Two words you must not mix:</p>
+<ul><li><b>Front-end capacity:</b> the size of the data you <b>protect</b>. Backup software is often licensed on this.</li><li><b>Back-end capacity:</b> the space the backups <b>take on the target</b>, after retention and data reduction. This is what you size the storage for.</li></ul>
+<div class="key">Back-end = (first full + daily changes × days kept) ÷ reduction, plus growth.</div>
+<p>The calculator starts with a simple practice sum: 50 TB, 5% daily change, 30 days, 2:1. Follow the lines and check you get <b>75 TB</b>.</p>
+<p>Then add weekly, monthly and yearly copies the same way. The official number comes from the backup vendor's sizing tool. Your job is to bring the right inputs and to sanity-check the result.</p>
+<div class="you">In one real backup sizing, 125 TB of front-end data needed very different back-end space at the two sites. The reason was this formula: each site kept its copies for a different length of time.</div>
+<div class="ask" data-a="Front-end is the size of the data being protected. Back-end is the space the backups use on the target after retention and data reduction.">Front-end versus back-end capacity?</div>
+</div></section>
+
+<section class="step" id="s-rto" data-t="Restore speed designs the system">
+<div class="vis"><div class="panel">
+<div class="row"><label style="min-width:150px">Data to restore</label><input type="number" id="r-d" value="250"><span>TB</span></div>
+<div class="row" style="margin:6px 0"><label style="min-width:150px">Must be back within</label><input type="number" id="r-h" value="10"><span>hours</span></div>
+<div class="outs"><div class="out bak"><small>Restore speed needed</small><div class="big" id="r-1"></div></div><div class="out spd"><small>That is</small><div class="big" id="r-2"></div></div><div class="out spd"><small>Network end to end</small><div class="big" id="r-3"></div></div></div>
+<p id="r-t" style="margin:0;font-weight:600"></p></div></div>
+<div class="txt">
+<p>Everyone sizes the backup <b>window</b>: can tonight's backup finish before morning? Fewer people size the <b>restore</b>, and that is the one the bank will judge you on.</p>
+<p>The restore speed you need is simple: <b>data ÷ time allowed</b>. Then every link in the chain must carry it:</p>
+<ol><li>The <b>target</b> must read that fast. Flash does. A deduplication appliance on disk has to rebuild the data from pieces first, which is slower.</li><li>The <b>data movers</b> must process it.</li><li>The <b>network</b> must carry it (TB/hr × 2.2 = Gbps).</li><li>The <b>production storage</b> must accept writes that fast.</li></ol>
+<div class="key">In a crisis nobody asks how fast you backed up. They ask when they will be running again.</div>
+<div class="you">Two real bids had a restore number written in: 15 TB/hr in one, 25 TB/hr in the other. That is why flash was required even for a backup target.</div>
+<div class="say">"The restore figure is the real requirement here. Let me check all four links for it: target, backup servers, network and production storage."</div>
+</div></section>
+
+<section class="step wide" id="s-tgt" data-t="Where backups land: the targets">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb">
+<tr><th>Target</th><th>Strong at</th><th>Weak at</th><th>Examples</th></tr>
+<tr><td><b>Plain disk or NAS</b></td><td>Simple, quick restores</td><td>No deduplication, costly at scale, easy to attack</td><td>A server full of disks, a NAS share</td></tr>
+<tr><td><b>Deduplication appliance</b></td><td>The least space for long retention</td><td>Restores are slower: data must be rebuilt from pieces</td><td>Dell PowerProtect DD (Data Domain), HPE StoreOnce, ExaGrid</td></tr>
+<tr><td><span class="tg obj">Object storage</span></td><td>Scales to petabytes, Object Lock makes copies immutable</td><td>On disk it restores slowly. On flash it costs more.</td><td>Pure FlashBlade, NetApp StorageGRID, Dell ObjectScale, Cloudian</td></tr>
+<tr><td><b>All-flash target</b></td><td>The fastest restore</td><td>Cost per TB</td><td>FlashBlade//S, FlashArray//C and //E</td></tr>
+<tr><td><b>Tape</b></td><td>Cheapest for years of retention, offline</td><td>Slow to restore, needs handling</td><td>LTO libraries from IBM, HPE, Quantum</td></tr>
+<tr><td><b>Cloud</b></td><td>Offsite with no hardware</td><td>Restore over the WAN, download charges, data-location rules for banks</td><td>AWS S3, Azure Blob</td></tr></table></div>
+<p>Most banks use <b>two or three</b> of these together: a fast target for the recent copies, a cheap one for old copies, and one copy that is offline or locked.</p>
+<div class="key">Recent copies on something fast. Old copies on something cheap. One copy nobody can touch.</div>
+<div class="say">"Keep 14 to 30 days on flash for fast restores, and move older copies to a capacity tier or tape. You pay for speed only where you need it."</div>
+<div class="ask" data-a="It stores data as deduplicated pieces. To restore, it has to find and put the pieces back together (rehydration), usually from spinning disk.">Why does a deduplication appliance restore more slowly than flash?</div></div>
+</section>
+
+<section class="step" id="s-321" data-t="The 3-2-1-1-0 rule">
+<div class="vis"><div class="n5"><div><b>3</b><span>copies of the data</span></div><div><b>2</b><span>different kinds of storage</span></div><div><b>1</b><span>copy at another site</span></div><div><b>1</b><span>copy locked or offline</span></div><div><b>0</b><span>errors when you test the restore</span></div></div></div>
+<div class="txt">
+<p>One rule to quote in every backup conversation. Say it as a phone number: <b>three, two, one, one, zero</b>.</p>
+<ul><li><b>3 copies:</b> the live data plus two backups.</li><li><b>2 kinds of storage:</b> so one fault or one bug cannot hit both.</li><li><b>1 offsite:</b> so a fire or flood cannot take everything.</li><li><b>1 immutable or air-gapped:</b> so an attacker cannot delete it.</li><li><b>0 errors:</b> test restores regularly. An untested backup is a hope, not a backup.</li></ul>
+<div class="key">3 copies, 2 media, 1 offsite, 1 locked, 0 restore errors.</div>
+<div class="say">"Let's check your setup against 3-2-1-1-0. Which copy is the one nobody can delete, and when was the last restore test?"</div>
+<div class="ask" data-a="3 copies of the data, on 2 different kinds of storage, 1 copy offsite, 1 copy immutable or air-gapped, 0 errors in restore tests.">Say the 3-2-1-1-0 rule in full.</div>
+</div></section>
+
+<section class="step" id="s-ran" data-t="Ransomware: four words to keep apart">
+<div class="vis"><div class="panel"><div class="flow col" style="align-items:stretch">
+<div class="bx">Production<small>the attacker gets in here, often with admin rights</small></div>
+<div class="bx bak"><b>Immutable</b> backup copy<small>cannot be changed or deleted before its date</small></div>
+<div class="bx rep"><b>Air-gapped vault</b><small>cannot even be reached from the production network</small></div>
+<div class="bx obj"><b>Clean room</b><small>separate servers and storage to restore, scan and test before going back</small></div></div></div></div>
+<div class="txt">
+<p>Attackers know about backups. They stay hidden for weeks, find the backup server, <b>delete the backups first</b>, and only then encrypt production. So ordinary backups are not enough.</p>
+<ul><li><b>Immutable:</b> the copy <b>cannot be changed or deleted</b> until a set date, even by an admin. Object Lock, SafeMode, retention lock, WORM tape.</li><li><b>Air gap:</b> the copy <b>cannot be reached</b>. Either physically (a tape on a shelf) or by a network link that opens only for a short sync.</li><li><b>Cyber vault:</b> an isolated copy with its own logins, often with tools that scan the data for signs of attack.</li><li><b>Clean room</b> (isolated recovery environment): a separate, safe place to <b>restore into and check</b> before the data goes back to production.</li></ul>
+<div class="key">Immutable = cannot change it. Air gap = cannot reach it. Clean room = a safe place to check it.</div>
+<div class="you">Exactly this gap was found in one bank's RFP: the vault was covered, but there was no clean-room storage to restore into. Now you can explain the whole picture.</div>
+<div class="ask" data-a="Immutable means the data cannot be changed or deleted. Air-gapped means it cannot even be reached from the production network.">Immutable versus air-gapped?</div>
+</div></section>
+
+<section class="step" id="s-db" data-t="Databases need special care">
+<div class="txt">
+<p>A file server can be backed up once a night. A bank's database cannot lose a day of transactions. So database backup works in two layers:</p>
+<ol><li>A <b>full or incremental</b> backup, usually each night.</li><li><b>Log backups</b> every few minutes. The log is the database's diary of every change.</li></ol>
+<p>To restore, you load the last backup and then <b>replay the logs</b> up to the exact minute you want. This is <b>point-in-time recovery</b>.</p>
+<div class="key">Database backup = last backup + replay the logs to the minute you choose.</div>
+<ul><li>Oracle's own backup tool is <b>RMAN</b>. Backup products drive RMAN for you.</li><li>Oracle's <b>ZDLRA</b> appliance receives the log stream <b>continuously</b>, so the possible loss is under a second. It protects <b>Oracle databases only</b>.</li><li>For any application, the backup must be <b>application-consistent</b>: the app is told to flush its work first, so the copy is clean.</li></ul>
+<div class="you">ZDLRA against tape, the short version: ZDLRA wins on data loss and restore time for Oracle. It does nothing for VMs and files, which is a gap to flag.</div>
+<div class="say">"For the Oracle databases, how often are logs backed up today? That number is your real data-loss window."</div>
+<div class="ask" data-a="Restore the last backup, then replay the log backups up to the chosen moment. The frequency of log backups sets how much data can be lost.">How does point-in-time recovery of a database work?</div>
+</div></section>
+
+<section class="step wide" id="s-prod" data-t="The backup products, one line each">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb"><tr><th>Product</th><th>Known for (click to reveal)</th></tr>
+<tr><td><b>Veeam</b></td><td class="hidecell shown">Started with VMs. Simple, very widely used. You choose the storage under it. Its hardened Linux repository gives immutable copies.</td></tr>
+<tr><td><b>Commvault</b></td><td class="hidecell shown">The widest coverage: old UNIX, many databases, VMs, cloud. Common in large banks with mixed estates.</td></tr>
+<tr><td><b>NetBackup</b></td><td class="hidecell shown">The long-time standard in big enterprises. Now part of Cohesity.</td></tr>
+<tr><td><b>Cohesity</b></td><td class="hidecell shown">Backup software and storage together in scale-out nodes.</td></tr>
+<tr><td><b>Rubrik</b></td><td class="hidecell shown">Also software and storage in one, immutable by design, strong on cyber recovery.</td></tr>
+<tr><td><b>Dell PowerProtect</b></td><td class="hidecell shown">Dell's backup software, usually sold with Data Domain as the target and a Cyber Recovery vault.</td></tr>
+<tr><td><b>Oracle ZDLRA</b></td><td class="hidecell shown">An appliance for Oracle databases only. Near-zero data loss.</td></tr>
+<tr><td><b>HYCU</b></td><td class="hidecell shown">Built for Nutanix first.</td></tr></table></div>
+<p>Notice the split: <b>software only</b> (Veeam, Commvault, NetBackup) needs a target, which is where storage like FlashBlade or Data Domain is sold. <b>Software plus storage</b> (Cohesity, Rubrik) brings its own.</p>
+<div class="say">"I choose after I know the workloads, the restore time and the budget." Honest and correct. You have scoped Commvault and Veeam in proposals. Say so, and say what you have not used.</div></div>
+</section>
+
+<section class="step" id="s-tape" data-t="Where tape fits">
+<div class="vis"><div class="panel"><div class="flow"><div class="bx">Production</div><div class="ar">→</div><div class="bx bak">Disk or flash<small>recent copies, fast restore</small></div><div class="ar">→</div><div class="bx bak">Tape<small>monthly and yearly copies</small></div></div>
+<div class="row" style="margin-top:14px"><label>Send to tape each month</label><input type="number" id="t-m" value="100"><span>TB, kept for</span><input type="number" id="t-y" value="7" style="width:70px"><span>years</span></div>
+<div class="outs"><div class="out bak"><small>Total on tape</small><div class="big" id="t-1"></div></div><div class="out bak"><small>LTO-9 cartridges (18 TB)</small><div class="big" id="t-2"></div></div><div class="out"><small>Hours per month, one drive</small><div class="big" id="t-3"></div></div></div></div></div>
+<div class="txt">
+<p>The usual design is called <b>disk to disk to tape</b>. Recent backups stay on disk or flash, where restores are fast. Monthly and yearly copies go to tape, where keeping them costs almost nothing.</p>
+<p>Sizing a tape library has three numbers:</p>
+<ul><li><b>Cartridges:</b> total TB ÷ native capacity. Use the <b>native</b> figure (18 TB for LTO-9). Backup data is already compressed, so the "45 TB compressed" on the box will not happen.</li><li><b>Drives:</b> one LTO-9 drive writes about 1.4 TB an hour. Count drives from how much must be written in the time allowed, plus one spare.</li><li><b>Slots:</b> enough for the cartridges that stay inside the library.</li></ul>
+<div class="key">Tape sizing: cartridges from TB, drives from TB per hour, slots from what stays inside.</div>
+<div class="trap">Quoting tape at its "compressed" capacity is the same mistake as quoting effective instead of usable. Use native.</div>
+</div></section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li>Backup = a separate, older copy on a different system. <b>Restore</b> is the point.</li>
+<li>Four parts: source, <b>brain</b>, <b>muscle</b>, <b>target</b>.</li>
+<li>Incremental: since last backup. Differential: since last full.</li>
+<li><b>Retention</b> (GFS) decides capacity.</li>
+<li><b>Front-end</b> is what you protect. <b>Back-end</b> is what it takes.</li>
+<li>Size for the <b>restore</b>: data ÷ time, across the whole chain.</li>
+<li><b>3-2-1-1-0.</b></li>
+<li>Immutable: cannot change. Air gap: cannot reach. Clean room: safe place to check.</li></ul>
+<div class="key">Teach it back: a bank says "we replicate to DR, so we don't need better backup". Answer out loud in 30 seconds.</div></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,fmt}=Course;
+onShow('s-types',()=>{const M={'Full every day':{sz:d=>100,lab:d=>'F',need:d=>[d],t:'Simple to restore: one piece. But it stores 700 TB a week and each night copies everything.'},
+  'Full + incremental':{sz:d=>d?5:100,lab:d=>d?'I':'F',need:d=>[...Array(d+1).keys()],t:'Small and quick each night. But a restore needs the full and every incremental after it, in order. Lose one and the chain breaks.'},
+  'Full + differential':{sz:d=>d?5*d:100,lab:d=>d?'D':'F',need:d=>d?[0,d]:[0],t:'Each differential holds everything since Sunday, so it grows through the week. A restore needs only two pieces.'},
+  'Incremental forever':{sz:d=>d?5:100,lab:d=>d?'I':'F',need:d=>[d],syn:1,t:'Only changes are copied each night. The software builds a ready-made "synthetic full" for every day, so a restore is one step.'}};
+  let m='Full + incremental',day=3;const w=$('#bk-w');
+  Object.keys(M).forEach(k=>$('#bk-b').append(el('button',{class:'btn bak',type:'button',onclick:()=>{m=k;draw()}},k)));
+  function draw(){const c=M[m],need=c.need(day);w.innerHTML='';let tot=0;for(let d=0;d<7;d++){const s=c.sz(d);tot+=s;const b=el('button',{type:'button',class:(need.includes(d)?'need ':'')+(d===day?'pick':''),onclick:()=>{day=d;draw()}},c.lab(d)+(c.syn&&d===day?'*':''));b.style.height=Math.max(13,s)+'%';w.append(b)}
+    $$('#bk-b .btn').forEach(b=>b.setAttribute('aria-pressed',b.textContent===m));$('#bk-s').textContent=tot+' TB';$('#bk-n').textContent=c.syn?'1 (synthetic)':need.length;$('#bk-t').textContent=c.t}
+  draw()});
+onShow('s-size',()=>{const f=()=>{const v=i=>+$('#'+i).value||0,fe=v('z-f'),ch=fe*v('z-c')/100,d=v('z-d'),r=v('z-r')||1,g=v('z-g')/100,full=fe/r,inc=ch*d/r,sum=full+inc,tot=sum*(1+g);
+  $('#z-o').innerHTML='<table class="tb"><tr><td>First full: '+fmt(fe)+' ÷ '+r+'</td><td><b>'+fmt(full,1)+' TB</b></td></tr><tr><td>Daily change: '+fmt(ch,2)+' TB × '+d+' days ÷ '+r+'</td><td><b>'+fmt(inc,1)+' TB</b></td></tr><tr><td>Together</td><td><b>'+fmt(sum,1)+' TB</b></td></tr><tr><td>Plus '+fmt(g*100,0)+'% growth</td><td><b class="c bak" style="font-size:1.3rem">'+fmt(tot,1)+' TB back-end</b></td></tr></table>'};
+  ['z-f','z-c','z-d','z-r','z-g'].forEach(i=>$('#'+i).oninput=f);f()});
+onShow('s-rto',()=>{const f=()=>{const d=+$('#r-d').value||0,h=+$('#r-h').value||1,s=d/h,gb=s*1000/3600;$('#r-1').textContent=fmt(s,1)+' TB/hr';$('#r-2').textContent=fmt(gb,1)+' GB/s';$('#r-3').textContent=fmt(gb*8,0)+' Gbps';
+  $('#r-t').textContent=gb*8>20?'That will not fit through a pair of 10 GbE links. It needs several 25 GbE or 100 GbE paths, and a target that can read that fast.':'A pair of 10 GbE links can carry this, if the target and the backup servers keep up.'};$('#r-d').oninput=f;$('#r-h').oninput=f;f()});
+onShow('s-tape',()=>{const f=()=>{const m=+$('#t-m').value||0,y=+$('#t-y').value||0,tot=m*12*y;$('#t-1').textContent=fmt(tot,0)+' TB';$('#t-2').textContent=Math.ceil(tot/18);$('#t-3').textContent=fmt(m/1.44,0)};$('#t-m').oninput=f;$('#t-y').oninput=f;f()});
+</script>
+</body></html>

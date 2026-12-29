@@ -1,0 +1,223 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 6</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.mx{display:grid;grid-template-columns:90px repeat(3,1fr);gap:6px;font-size:.9rem}
+.mx div{border-radius:10px;padding:9px 8px;text-align:center;font-weight:600}
+.mx .h{background:none;color:var(--mut);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+.mx .c{background:color-mix(in srgb,var(--c) 16%,var(--card));border:2px solid var(--c)}
+.mx .c small{display:block;font-weight:400;color:var(--mut)}
+.cub.ln.off>div{opacity:.12}
+.zn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style></head>
+<body data-lesson="l6"><main>
+
+<section class="step" id="s-mx" data-t="A protocol is a language plus a road">
+<div class="vis"><div class="panel"><div class="mx">
+<div class="h"></div><div class="h">Language</div><div class="h">Road (network)</div><div class="h">Name you say</div>
+<div class="c blk">Block</div><div class="c blk">SCSI</div><div class="c blk">Fibre Channel</div><div class="c blk">FC</div>
+<div class="c blk">Block</div><div class="c blk">SCSI</div><div class="c blk">Ethernet (TCP/IP)</div><div class="c blk">iSCSI</div>
+<div class="c blk">Block</div><div class="c blk">NVMe</div><div class="c blk">FC or Ethernet</div><div class="c blk">NVMe-oF<small>NVMe/FC, NVMe/TCP, NVMe/RoCE</small></div>
+<div class="c fil">File</div><div class="c fil">NFS</div><div class="c fil">Ethernet</div><div class="c fil">NFS<small>Linux, UNIX</small></div>
+<div class="c fil">File</div><div class="c fil">SMB</div><div class="c fil">Ethernet</div><div class="c fil">SMB<small>Windows</small></div>
+<div class="c obj">Object</div><div class="c obj">S3</div><div class="c obj">Ethernet (HTTPS)</div><div class="c obj">S3</div>
+</div></div></div>
+<div class="txt">
+<p>Yesterday's question was <b>what</b> the storage hands out: block, file or object. Today's is <b>how the server talks to it</b>.</p>
+<p>Every protocol is two things: a <b>language</b> (the commands) and a <b>road</b> (the network that carries them). The whole list fits in this one table.</p>
+<div class="key">Block has three: FC, iSCSI, NVMe-oF.<br>File has two: NFS, SMB.<br>Object has one: S3.</div>
+<p class="mut">Six names. By the end of this lesson you will know when to pick each one.</p>
+<div class="ask" data-a="Block: FC, iSCSI, NVMe over Fabrics. File: NFS and SMB. Object: S3.">Cover the table. Name the protocols for block, file and object.</div>
+</div></section>
+
+<section class="step" id="s-lang" data-t="Two languages for block: SCSI and NVMe">
+<div class="txt">
+<p><b>SCSI</b> (say "scuzzy") is the old, universal language for disks. Its commands are simple: "read block 5,000", "write block 5,001". It was designed in the 1980s for spinning disks, and it sends commands down one queue.</p>
+<p><b>Fibre Channel</b> and <b>iSCSI</b> are not different languages. They are two different <b>roads</b> that carry the same SCSI commands.</p>
+<p><b>NVMe</b> is the new language, designed for flash. You met it yesterday inside the server: thousands of parallel queues, less overhead. <b>NVMe over Fabrics</b> (NVMe-oF) simply stretches it across the network.</p>
+<div class="pic">SCSI is a letter. Fibre Channel is a private courier with its own roads. iSCSI is the same letter sent by normal post. NVMe is a newer, shorter kind of letter that can be sent thousands at a time.</div>
+<div class="key">FC and iSCSI carry SCSI. NVMe-oF carries NVMe. Same job, newer and faster language.</div>
+<div class="ask" data-a="The road. Both carry SCSI commands. FC uses its own dedicated network; iSCSI uses normal Ethernet and TCP/IP.">What is the real difference between FC and iSCSI: the language or the road?</div>
+</div></section>
+
+<section class="step" id="s-fc" data-t="Fibre Channel: the private road">
+<div class="vis"><div class="panel"><div class="flow col"><div class="bx">Server<small>with an <b>HBA</b> card. Each port has a <b>WWN</b>.</small></div><div class="ar">│ fibre cable</div><div class="bx blk" style="min-width:230px">FC switch<small>Brocade or Cisco MDS</small></div><div class="ar">│</div><div class="bx blk" style="min-width:230px">Storage array<small>FC ports, each with a WWN</small></div></div>
+<div class="outs"><div class="out blk"><small>Speeds</small><div class="big" style="font-size:1.3rem">16 · 32 · 64 Gb</div></div><div class="out"><small>Used by</small><div class="big" style="font-size:1.3rem">Most banks</div></div></div></div></div>
+<div class="txt">
+<p><b>Fibre Channel (FC)</b> is a network built only for storage. It has its own cards, its own switches and its own cables. It carries nothing else.</p>
+<ul>
+<li><b>HBA</b> (host bus adapter): the FC card in the server. Like a network card, but for FC.</li>
+<li><b>FC switch</b>: connects servers to storage. Two makers matter: <b>Brocade</b> and <b>Cisco MDS</b>.</li>
+<li><b>WWN</b> (worldwide name): the fixed address of each FC port, like a MAC address. It looks like <code>10:00:00:90:fa:12:34:56</code>.</li>
+<li><b>Fabric</b>: one set of connected FC switches.</li>
+</ul>
+<p><b>Why banks love it:</b> it never drops data, its speed is predictable, and it is separate from the normal network, so a network problem or attack does not touch storage.</p>
+<p><b>Its cost:</b> separate switches, cards and skills.</p>
+<div class="say">"You already run a Fibre Channel SAN for core banking. We will connect the new array to both existing fabrics, so nothing changes for the servers."</div>
+<div class="ask" data-a="The FC card in the server is the HBA. The address of each FC port is its WWN (worldwide name).">What is the FC card in a server called, and what is its address called?</div>
+</div></section>
+
+<section class="step" id="s-zone" data-t="Zoning and LUN masking: who may see what">
+<div class="vis"><div class="zn"><div class="card blk" style="border-top:8px solid var(--blk)"><b>Zoning</b><br><span class="sm mut">done on the FC switch</span><p style="margin:8px 0 0">"This server port may talk to that storage port."</p><p class="sm" style="margin:6px 0 0">Like a guard at the gate who checks which visitor may enter which building.</p></div>
+<div class="card blk" style="border-top:8px solid var(--blk)"><b>LUN masking</b><br><span class="sm mut">done on the storage array</span><p style="margin:8px 0 0">"This server may see volumes 1 and 2, and no others."</p><p class="sm" style="margin:6px 0 0">Like the receptionist inside who gives you the key to your own room only.</p></div></div></div>
+<div class="txt">
+<p>On a shared SAN, a hundred servers are plugged into the same switches. Without rules, every server could see every disk, and one mistake could wipe another team's database.</p>
+<p>So there are <b>two locks</b>, in two places:</p>
+<ol><li><b>Zoning</b>, on the switch. It decides which ports can talk to each other at all, using their WWNs.</li><li><b>LUN masking</b> (also called host mapping), on the array. It decides which volumes each server is shown.</li></ol>
+<p>Both must allow the path before a server sees its disk.</p>
+<div class="key">Zoning is on the switch: who can talk. Masking is on the array: what they can see.</div>
+<div class="say">"During installation we will need the WWNs of the server HBAs, to create the zones and map the volumes." This is a normal item in a scope of work.</div>
+<div class="ask" data-a="Zoning is done on the FC switch and controls which ports can talk. LUN masking is done on the array and controls which volumes a server sees.">Zoning and LUN masking: where is each one done?</div>
+</div></section>
+
+<section class="step" id="s-san" data-t="SAN lab: two of everything">
+<div class="vis"><div class="stage" id="sn" style="height:500px"><div class="acts"><button class="btn" id="sn-fix" type="button">Repair all</button></div><div class="cap" id="sn-cap"></div></div></div>
+<div class="txt">
+<p>A bank SAN has no single part whose failure stops the business. Click an <b>HBA</b>, a <b>switch</b> or a <b>controller</b> to break it and watch the paths from Server 1 to its disk.</p>
+<div class="outs"><div class="out blk"><small>Paths alive for Server 1</small><div class="big" id="sn-p"></div></div></div>
+<ul><li>Each server has <b>two HBAs</b>.</li><li>There are <b>two separate fabrics</b>, A and B. They are never connected to each other.</li><li>The array has <b>two controllers</b>, and each one is plugged into both fabrics.</li></ul>
+<p>That gives every server <b>four paths</b> to the same disk. Software in the server called <b>multipathing (MPIO)</b> uses them together and silently drops the dead ones.</p>
+<div class="key">Two HBAs, two fabrics, two controllers. No single point of failure.</div>
+<div class="ask" data-a="Two. Switch A takes away the two paths through fabric A. The two paths through HBA 2 and switch B still work.">Server 1 has four paths. Switch A dies. How many are left?</div>
+</div></section>
+
+<section class="step" id="s-iscsi" data-t="iSCSI: block storage on normal Ethernet">
+<div class="vis"><div class="panel"><div class="flow col"><div class="bx">Server<small><b>initiator</b> · normal network card</small></div><div class="ar">│ Ethernet, TCP port 3260</div><div class="bx" style="min-width:230px">Ethernet switch<small>a separate VLAN for storage</small></div><div class="ar">│</div><div class="bx blk" style="min-width:230px">Storage array<small><b>target</b></small></div></div></div></div>
+<div class="txt">
+<p><b>iSCSI</b> sends the same SCSI commands, but wrapped inside normal TCP/IP, over normal Ethernet switches. No HBAs, no FC switches.</p>
+<ul>
+<li>The server is the <b>initiator</b>. The storage is the <b>target</b>.</li>
+<li>Names are called <b>IQNs</b> and look like <code>iqn.2010-06.com.purestorage:flasharray.1a2b</code>.</li>
+<li>Good practice: a <b>separate VLAN</b> or separate switches for storage, 10 or 25 GbE, and <b>jumbo frames</b> (bigger packets).</li>
+<li>Still use two network cards, two switches and multipathing. The "two of everything" rule does not change.</li>
+</ul>
+<p><b>Why choose it:</b> cheaper and simpler, and the network team already knows Ethernet.<br><b>What you give up:</b> a little latency and a little predictability compared with FC.</p>
+<div class="nx">Nutanix Volumes gives block storage to outside servers over iSCSI. And inside every Nutanix node, the hypervisor talks to the CVM over iSCSI too.</div>
+<div class="say">"If you have no Fibre Channel today, iSCSI on 25 GbE avoids buying a second network. For the heaviest databases, FC or NVMe is the safer choice."</div>
+<div class="ask" data-a="The server is the initiator. The storage array is the target.">In iSCSI, which side is the initiator and which is the target?</div>
+</div></section>
+
+<section class="step" id="s-nvme" data-t="NVMe over Fabrics: the new fast lane">
+<div class="vis"><div class="grid" style="grid-template-columns:1fr">
+<div class="card blk"><b>NVMe/FC</b><br>NVMe carried on the <b>same Fibre Channel switches</b> you already own (32 Gb and newer). The easy upgrade for a bank with a SAN.</div>
+<div class="card blk"><b>NVMe/TCP</b><br>NVMe carried on <b>plain Ethernet</b>. No special switches. Think of it as "the new iSCSI". It is growing fastest.</div>
+<div class="card blk"><b>NVMe/RoCE</b><br>NVMe on Ethernet with <b>RDMA</b>: the network card moves data straight into memory. The lowest latency, but the switches need careful set-up.</div>
+</div></div>
+<div class="txt">
+<p>All-flash arrays answer in a fraction of a millisecond. At that speed the old SCSI language itself becomes the slow part. <b>NVMe over Fabrics</b> (NVMe-oF) replaces it from end to end.</p>
+<p>What you get: <b>lower latency</b> and <b>less CPU work per I/O</b>, on the same cables.</p>
+<p>There are three roads for it, shown on the left. Say "RoCE" like "rocky".</p>
+<div class="key">NVMe-oF = the NVMe language across the network. Three roads: FC, TCP, RoCE.</div>
+<div class="trap">"NVMe array" can mean two different things: NVMe <b>drives inside</b> the box, or NVMe <b>to the servers</b>. A box can have NVMe drives and still talk plain FC to the hosts. Ask which one the RFP means.</div>
+<div class="you">A typical clean-room spec lists FC and iSCSI. Newer RFPs add "NVMe-oF support". Now you can say what that line is asking for.</div>
+<div class="ask" data-a="NVMe/FC. It runs on the same Fibre Channel switches (32 Gb and newer), so the bank keeps its SAN.">A bank with a modern FC SAN wants NVMe end to end. Which road is the natural choice?</div>
+</div></section>
+
+<section class="step" id="s-file" data-t="File protocols: NFS and SMB">
+<div class="vis"><div class="zn"><div class="card fil" style="border-top:8px solid var(--fil)"><b>NFS</b><br><span class="sm mut">Linux and UNIX</span><ul class="sm" style="margin:8px 0 0"><li>The server <b>mounts</b> an <b>export</b>.</li><li><b>v3</b>: simple, very common.</li><li><b>v4.1</b>: stronger security (Kerberos), parallel access.</li><li>Also used by VMware datastores and Oracle (dNFS).</li></ul></div>
+<div class="card fil" style="border-top:8px solid var(--fil)"><b>SMB</b><br><span class="sm mut">Windows</span><ul class="sm" style="margin:8px 0 0"><li>The user <b>maps</b> a <b>share</b>: \\server\share.</li><li>Tied to <b>Active Directory</b> users and groups.</li><li><b>SMB 3</b>: encryption, and failover without dropping open files.</li><li>The old name was CIFS.</li></ul></div></div></div>
+<div class="txt">
+<p>File storage has two languages, and the choice is made for you by the client's operating system.</p>
+<ul><li>Linux and UNIX servers speak <b>NFS</b>.</li><li>Windows users and servers speak <b>SMB</b>.</li></ul>
+<p>Both run on normal Ethernet. A file storage system usually serves both at once. Serving the <b>same folder</b> to both worlds is called <b>multiprotocol</b>, and the tricky part there is matching Windows permissions to Linux permissions.</p>
+<p>What to ask for file storage: how many users, how many files, how big, and which directory service (usually Active Directory).</p>
+<div class="key">Linux mounts an NFS export. Windows maps an SMB share.</div>
+<div class="ask" data-a="SMB (version 3), tied to Active Directory for permissions.">5,000 Windows users need department folders. Which protocol, and what does it tie into for permissions?</div>
+</div></section>
+
+<section class="step" id="s-s3" data-t="S3: the language of object storage">
+<div class="vis"><div class="panel"><p style="margin-top:0"><b>What an application needs to use a bucket:</b></p>
+<div class="flow col" style="align-items:stretch"><div class="bx obj">Endpoint<small>the web address of the object store</small></div><div class="bx obj">Access key + secret key<small>like a username and password for the application</small></div><div class="bx obj">Bucket name</div></div>
+<p style="margin:12px 0 4px"><b>Object Lock has two modes:</b></p>
+<div class="zn"><div class="card" style="margin:0"><b>Governance</b><br><span class="sm">A few special users can still remove the lock.</span></div><div class="card obj" style="margin:0;border:2px solid var(--obj)"><b>Compliance</b><br><span class="sm">Nobody can delete or change it before the date. Not even the top admin.</span></div></div></div></div>
+<div class="txt">
+<p><b>S3</b> is a set of web commands: <b>PUT</b> (store), <b>GET</b> (fetch), <b>LIST</b>, <b>DELETE</b>. It travels over HTTPS, like a website.</p>
+<p>The application must be written to speak S3. Backup software, data lakes and modern applications are. A normal Windows user cannot "open" a bucket like a folder.</p>
+<p>Features you will meet in RFPs:</p>
+<ul><li><b>Versioning:</b> keep older versions of an object.</li><li><b>Object Lock:</b> make an object impossible to delete until a set date. This is how backups become <b>immutable</b>.</li><li><b>Lifecycle rules:</b> move or delete objects automatically by age.</li><li><b>Replication:</b> copy a bucket to another site.</li></ul>
+<div class="you">One object storage RFP asked for "Object Lock in compliance mode". Now you can explain why: even a hacker with full admin rights cannot wipe the backups.</div>
+<div class="ask" data-a="In governance mode some privileged users can remove the lock. In compliance mode nobody can, not even the top admin, until the retention date passes.">Object Lock: governance mode versus compliance mode?</div>
+</div></section>
+
+<section class="step" id="s-port" data-t="How much can one port carry?">
+<div class="vis"><div class="panel">
+<div class="row"><label>I need to move</label><input type="number" id="p-g" value="4.2" step="0.1"><span>GB per second</span></div>
+<div class="wrap" style="margin-top:12px"><table class="tb" id="p-t"></table></div>
+<p class="sm mut" style="margin:10px 0 0">"Ports needed" assumes each port runs at about 70% at most. "With a spare path" doubles it so half can fail.</p></div></div>
+<div class="txt">
+<p>Yesterday you turned TB per hour into GB per second. The last step is to turn that into <b>ports</b>, because ports are what goes into the BOM.</p>
+<p>Rule of thumb: divide the Gb number by 8 to get GB per second. FC is the same idea: a 32 Gb port carries about 3.2 GB/s.</p>
+<p>Then apply two rules:</p>
+<ol><li>Never plan a port at 100%. Use about <b>70%</b>.</li><li><b>Double it</b>, so that losing one switch or one controller still leaves enough.</li></ol>
+<div class="you">The 15 TB per hour restore is 4.2 GB/s. That already fills two 25 GbE ports. So "4 × 25 GbE per node" in an RFP is not decoration. It is needed.</div>
+<div class="say">"The storage can do this speed. Let me also count the ports and check the switches, because the restore will only be as fast as the narrowest link."</div>
+<div class="ask" data-a="About 3 GB per second (25 ÷ 8 = 3.1).">Roughly how many GB per second can one 25 GbE port carry?</div>
+</div></section>
+
+<section class="step" id="s-pick" data-t="Pick the protocol">
+<div class="vis"><div class="panel"><p style="margin-top:0"><b>The situation:</b></p><div class="row" id="pk-b"></div><div class="card" id="pk-o" style="margin:14px 0 0"></div></div></div>
+<div class="txt">
+<p>Choosing a protocol is mostly about <b>what the client already has</b> and <b>what the application speaks</b>. Guess first, then click each situation.</p>
+<div class="key">Don't sell a protocol. Ask what they run today and what the application needs.</div>
+<div class="say">"What storage network do you run today: Fibre Channel, Ethernet or both? And which speed are the switches?" That answer decides half of the BOM: cards, cables, ports and licences.</div>
+</div></section>
+
+<section class="step wide" id="s-words" data-t="SAN words: check yourself">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb"><tr><th>Word</th><th>Meaning (click to reveal)</th></tr>
+<tr><td><b>Initiator / target</b></td><td class="hidecell">The server that starts the conversation / the storage that answers.</td></tr>
+<tr><td><b>HBA</b></td><td class="hidecell">Host bus adapter. The Fibre Channel card in a server.</td></tr>
+<tr><td><b>WWN (WWPN)</b></td><td class="hidecell">Worldwide name. The fixed address of an FC port.</td></tr>
+<tr><td><b>IQN</b></td><td class="hidecell">The name of an iSCSI initiator or target.</td></tr>
+<tr><td><b>Fabric</b></td><td class="hidecell">One set of connected FC switches. A bank runs two separate ones, A and B.</td></tr>
+<tr><td><b>ISL</b></td><td class="hidecell">Inter-switch link. The cable that joins two FC switches in the same fabric.</td></tr>
+<tr><td><b>Zoning</b></td><td class="hidecell">The rule on the switch for which ports may talk to each other.</td></tr>
+<tr><td><b>LUN masking</b></td><td class="hidecell">The rule on the array for which volumes a server may see.</td></tr>
+<tr><td><b>MPIO</b></td><td class="hidecell">Multipath I/O. Server software that uses several paths to one disk and survives a path failure.</td></tr>
+<tr><td><b>ALUA</b></td><td class="hidecell">The way an array tells the server which paths are the best ones (the controller that owns the volume).</td></tr>
+<tr><td><b>Jumbo frames</b></td><td class="hidecell">Larger Ethernet packets (MTU 9000), used for iSCSI and NFS to cut overhead.</td></tr>
+<tr><td><b>VSAN and vSAN</b></td><td class="hidecell">Two different things. Cisco VSAN is a virtual fabric inside an FC switch. VMware vSAN is VMware's HCI storage.</td></tr></table></div></div>
+</section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li>A protocol is a <b>language</b> plus a <b>road</b>.</li>
+<li><span class="tg blk">Block</span>: FC, iSCSI, NVMe-oF. <span class="tg fil">File</span>: NFS, SMB. <span class="tg obj">Object</span>: S3.</li>
+<li>FC is a private storage network: HBA, switch, WWN, fabric.</li>
+<li><b>Zoning</b> on the switch, <b>masking</b> on the array.</li>
+<li><b>Two of everything</b>, and multipathing joins the paths.</li>
+<li>iSCSI is block on normal Ethernet. NVMe-oF is the new fast lane, on FC, TCP or RoCE.</li>
+<li>S3 Object Lock in <b>compliance</b> mode: nobody can delete.</li>
+<li>Throughput → ports: use 70%, then double.</li></ul>
+<div class="key">Teach it back: draw the SAN on paper from memory. Two servers, two fabrics, one array. Count the paths.</div></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,fmt,scene3d}=Course;
+onShow('s-san',()=>{const GY='#7b93a6',OR='#e8742a',VI='#a58bff',DK='#5f778b';const dead=new Set(),part={},lines=[];
+  const sc=scene3d($('#sn'),{rx:-12,ry:-24,W:720,H:620,onPick:k=>{if(!k)return;dead.has(k)?dead.delete(k):dead.add(k);state()}});
+  sc.cub({w:230,h:54,d:150,x:-170,y:-200,c:GY,txt:{front:'Server 1',top:'Server 1'}});sc.cub({w:230,h:54,d:150,x:170,y:-200,c:GY,txt:{front:'Server 2',top:'Server 2'}});
+  const H={h1:-225,h2:-115,h3:115,h4:225};Object.keys(H).forEach((k,i)=>part[k]=sc.cub({w:64,h:26,d:60,x:H[k],y:-156,c:VI,p:k,txt:{front:'HBA '+(i%2+1)}}));
+  part.sa=sc.cub({w:250,h:40,d:150,x:-160,y:0,c:OR,p:'sa',txt:{front:'FC switch · Fabric A',top:'Fabric A'}});part.sb=sc.cub({w:250,h:40,d:150,x:160,y:0,c:OR,p:'sb',txt:{front:'FC switch · Fabric B',top:'Fabric B'}});
+  part.ca=sc.cub({w:230,h:50,d:160,x:-120,y:170,c:DK,p:'ca',txt:{front:'Controller A'}});part.cb=sc.cub({w:230,h:50,d:160,x:120,y:170,c:DK,p:'cb',txt:{front:'Controller B'}});
+  sc.cub({w:470,h:44,d:160,y:222,c:'#ffc83d',cls:'dk',txt:{front:'Flash drives: the volumes live here'}});
+  const line=(a,b,need)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),e=el('div',{class:'cub ln'});e.style.transform='translate3d('+(a[0]+b[0])/2+'px,'+(a[1]+b[1])/2+'px,82px) rotateZ('+Math.atan2(dy,dx)+'rad)';
+    e.innerHTML='<div style="position:absolute;width:'+L+'px;height:5px;margin:-2.5px 0 0 '+(-L/2)+'px;background:#c9b8ff;border-radius:3px;transition:opacity .3s"></div>';sc.cam.append(e);lines.push([e,need])};
+  line([H.h1,-143],[-200,-20],['h1','sa']);line([H.h2,-143],[120,-20],['h2','sb']);line([H.h3,-143],[-120,-20],['h3','sa']);line([H.h4,-143],[200,-20],['h4','sb']);
+  line([-200,20],[-170,145],['sa','ca']);line([-120,20],[70,145],['sa','cb']);line([120,20],[-70,145],['sb','ca']);line([200,20],[170,145],['sb','cb']);
+  function state(){Object.keys(part).forEach(k=>part[k].classList.toggle('dead',dead.has(k)));lines.forEach(l=>l[0].classList.toggle('off',l[1].some(k=>dead.has(k))));
+    const ok=k=>!dead.has(k),n=[['h1','sa','ca'],['h1','sa','cb'],['h2','sb','ca'],['h2','sb','cb']].filter(p=>p.every(ok)).length;$('#sn-p').textContent=n+' of 4';
+    $('#sn-cap').innerHTML=dead.size===0?'Everything healthy. Click an HBA, a switch or a controller to break it.':n===0?'<b style="color:#ff8a8a">Server 1 has lost its disk.</b> You broke both sides of something. That takes two failures at once.':'<b style="color:#7be0a0">Server 1 still has its disk.</b> Multipathing dropped the dead paths. The application never noticed.'}
+  $('#sn-fix').onclick=()=>{dead.clear();state()};state()});
+onShow('s-port',()=>{const P=[['10 GbE',1.25],['25 GbE',3.125],['100 GbE',12.5],['16 Gb FC',1.6],['32 Gb FC',3.2],['64 Gb FC',6.4]];
+  const f=()=>{const g=+$('#p-g').value||0;$('#p-t').innerHTML='<tr><th>Port</th><th>Carries at most</th><th>Ports needed</th><th>With a spare path</th></tr>'+P.map(p=>{const n=Math.max(1,Math.ceil(g/(p[1]*.7)));return '<tr><td><b>'+p[0]+'</b></td><td>'+fmt(p[1],2)+' GB/s</td><td>'+n+'</td><td><b>'+n*2+'</b></td></tr>'}).join('')};$('#p-g').oninput=f;f()});
+onShow('s-pick',()=>{const S=[['Bank with an FC SAN, Oracle on physical servers','Fibre Channel','blk','They own the switches and the skills. Connect to both fabrics. If the switches are 32 Gb or newer, offer NVMe/FC as an option.'],
+  ['Mid-size company, VMware, no FC, tight budget','iSCSI or NVMe/TCP on 25 GbE','blk','No second network to buy. Use two storage switches or VLANs, and multipathing.'],
+  ['Shared folders for Windows staff','SMB 3','fil','File storage joined to Active Directory.'],
+  ['Linux application servers sharing data','NFS','fil','Mount one export on all servers. v4.1 if they need stronger security.'],
+  ['Backup software that needs copies nobody can delete','S3 with Object Lock','obj','Compliance mode. The backup software sets the retention date on each object.'],
+  ['GPU cluster for AI training','Fast file (NFS) or S3, on 100 GbE','fil','Many servers read in parallel. Throughput per port matters, so 100 GbE and often RDMA.']];
+  S.forEach(s=>$('#pk-b').append(el('button',{class:'btn',type:'button',onclick:e=>{$$('#pk-b .btn').forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));$('#pk-o').innerHTML='<span class="tg '+s[2]+'">'+s[1]+'</span><p style="margin:8px 0 0">'+s[3]+'</p>'}},s[0])));
+  $('#pk-o').innerHTML='<span class="mut">Click a situation above.</span>'});
+</script>
+</body></html>

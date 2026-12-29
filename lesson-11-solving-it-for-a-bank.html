@@ -1,0 +1,151 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 11</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.pipe{display:grid;gap:8px}.pipe div{border-radius:12px;padding:10px 14px;color:#fff;font-weight:700;display:flex;gap:12px;align-items:center;background:var(--c)}
+.pipe div b{font:700 1.5rem Bahnschrift,sans-serif;opacity:.8}.pipe div span{font-weight:400;font-size:.88rem;opacity:.95}
+.dq{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dq .card{margin:0}
+.cl button{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:.92rem "Segoe UI",sans-serif;cursor:pointer}
+.cl button[aria-pressed=true]{border-color:var(--obj);background:color-mix(in srgb,var(--obj) 12%,var(--card))}
+.ds td:first-child{font-weight:700;white-space:nowrap}
+</style></head>
+<body data-lesson="l11"><main>
+
+<section class="step" id="s-flow" data-t="From a client's sentence to a design: six steps">
+<div class="vis"><div class="pipe">
+<div style="--c:#5b6777"><b>1</b>Discover<span>Get the four numbers and the constraints.</span></div>
+<div style="--c:var(--blk)"><b>2</b>Classify<span>Block, file or object? Which protocol?</span></div>
+<div style="--c:var(--spd)"><b>3</b>Size<span>Capacity, performance, ports.</span></div>
+<div style="--c:var(--prt)"><b>4</b>Protect<span>Drive, site, mistake, attack.</span></div>
+<div style="--c:var(--rep)"><b>5</b>Check<span>OEM sizing tool, traps, the RFP wording.</span></div>
+<div style="--c:var(--obj)"><b>6</b>Propose<span>Design, BOM, assumptions, your reasons.</span></div></div></div>
+<div class="txt">
+<p>For five days you collected the pieces. Today you use them the way you will in front of a client: <b>in order</b>.</p>
+<p>The six steps on the left are your routine. Each one uses lessons you have already done:</p>
+<ul><li><b>Discover</b>: Lesson 1 (the four numbers).</li><li><b>Classify</b>: Lessons 5 and 6.</li><li><b>Size</b>: Lessons 2, 3 and 4.</li><li><b>Protect</b>: Lessons 4, 9 and 10.</li><li><b>Check</b> and <b>Propose</b>: what you already do every day with RFPs.</li></ul>
+<div class="key">Discover, classify, size, protect, check, propose. Same order, every time.</div>
+<p>When a client says something and your mind goes blank, do not reach for a product. Reach for step 1.</p>
+<div class="ask" data-a="Discover, classify, size, protect, check, propose.">Say the six steps.</div>
+</div></section>
+
+<section class="step wide" id="s-disc" data-t="Discover: twelve questions">
+<div class="txt" style="max-width:none"><p>Ask these and you will have everything you need. They are grouped by the four numbers from Lesson 1, plus the surroundings.</p>
+<div class="dq">
+<div class="card"><b>Capacity and growth</b><ol><li>How much data today, in <b>usable TB or TiB</b>?</li><li>How fast does it grow, and how many years must this last?</li><li>What kind of data: databases, VMs, files, backups? Is it encrypted or compressed?</li></ol></div>
+<div class="card spd"><b>Performance</b><ol start="4"><li>What are the applications? Which one matters most?</li><li>Do you have measured peaks: IOPS, block size, read/write mix, MB/s?</li><li>What latency do the applications expect?</li></ol></div>
+<div class="card rep"><b>Availability</b><ol start="7"><li>What <b>RPO and RTO</b> does the business want, per application?</li><li>Which sites exist, how far apart, and what link is between them?</li><li>How is it backed up today: which software, what retention, how fast must it restore?</li></ol></div>
+<div class="card"><b>Surroundings</b><ol start="10"><li>What do the servers connect with today: FC, Ethernet, which speeds?</li><li>Security and compliance needs: immutable copies, encryption, audits?</li><li>Limits: rack space, power, budget, buying model, timeline?</li></ol></div></div>
+<div class="say">"Before I suggest anything, may I ask a few questions about the workload, the growth and your recovery targets? It will save us both a re-quote later."</div>
+<div class="key">You are not expected to know the answer on the spot. You are expected to know the questions.</div></div>
+</section>
+
+<section class="step" id="s-class" data-t="Classify: from workload to design">
+<div class="vis"><div class="panel"><div class="row" id="ds-b"></div><div class="wrap" style="margin-top:12px"><table class="tb ds" id="ds-t"></table></div></div></div>
+<div class="txt">
+<p>Six workloads cover almost everything a bank will ask you for. Click each one and read the row from top to bottom. It is the whole course in one column.</p>
+<p>Before you click the next one, <b>predict</b> the type, the media and the DR method. You will find you already know most of it.</p>
+<div class="key">The workload decides the type. The type decides the protocol. The RPO decides the replication. The restore time decides the backup target.</div>
+<div class="you">Every one of these six is a kind of bid a systems integrator sees. The last line of each table gives a real example.</div>
+</div></section>
+
+<section class="step" id="s-work" data-t="Size: one worked example, start to finish">
+<div class="txt">
+<div class="card"><b>The brief.</b> Core banking database. 40 TB today, growing 25% a year, design for 3 years. Peak 60,000 IOPS at 8K, 70:30, under 1 ms. RPO zero, RTO 2 hours. The DR site is 700 km away. The bank has a Fibre Channel SAN. The database is encrypted.</div>
+<p>Work each line on paper before you open it.</p>
+<div class="ask" data-a="40 × 1.25 × 1.25 × 1.25 = 78 TB. Add about 25% for snapshots and free space: about 98 TB, call it 100 TB usable (91 TiB). The database is encrypted, so count no data reduction.">1. Capacity: how much usable, and how much data reduction do you count?</div>
+<div class="ask" data-a="Block storage, on NVMe all-flash (TLC), because it is a database that needs under 1 ms. Fibre Channel, because the bank already has the SAN.">2. Type, media and protocol?</div>
+<div class="ask" data-a="60,000 × 8 ÷ 1024 = about 470 MB/s. Choose an array that the OEM tool rates at roughly 100,000 IOPS for this profile, so it runs near 60%. One controller alone must carry the full load.">3. Performance: what throughput is that, and how big a box?</div>
+<div class="ask" data-a="470 MB/s fits in one 32 Gb FC port, but you need two fabrics and two controllers. So at least 2 ports per controller per fabric: 8 FC ports, with SFPs and cables in the BOM.">4. Ports?</div>
+<div class="ask" data-a="700 km is about 7 ms round trip, too far for synchronous. RPO zero therefore needs three sites: synchronous to a near site, asynchronous to the far DR. (Or the same idea at database level with Data Guard.) The DR array must be the same size as DC.">5. DR design?</div>
+<div class="ask" data-a="Immutable snapshots on the array for a fast undo. Database backups with frequent log backups to a separate backup platform. One immutable or offline copy. Regular restore tests.">6. Protection against mistakes and attacks?</div>
+<div class="ask" data-a="Growth rate and years, no data reduction counted, the performance profile as given by the bank, final sizing to be confirmed in the OEM tool, and what is outside scope (links between sites, SAN switch ports).">7. Which assumptions do you write in the proposal?</div>
+</div></section>
+
+<section class="step" id="s-rfp" data-t="Check: decode the RFP line by line">
+<div class="vis"><div class="panel cl" id="rf"></div></div>
+<div class="txt">
+<p>You read RFPs every week. These twelve lines are in almost all of them. Click a line and see <b>what it really asks</b> and <b>what you must check</b>.</p>
+<div class="card" id="rf-o"><span class="mut">Click a line on the left.</span></div>
+<div class="key">Every RFP line is one of the four questions: where, how to reach, how fast, how safe.</div>
+<div class="you">Clause-by-clause compliance sheets are daily work. The difference after this course is that you understand each clause, so you can spot the one that is wrong or missing.</div>
+</div></section>
+
+<section class="step wide" id="s-traps" data-t="Ten traps that cost deals">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb"><tr><th>#</th><th>The trap</th><th>What to do</th></tr>
+<tr><td>1</td><td><b>Effective quoted as usable</b></td><td>Ask what data reduction ratio the number assumes. Size on usable.</td></tr>
+<tr><td>2</td><td><b>TB quoted against a TiB requirement</b></td><td>Multiply TB by 0.91. Write the unit in the proposal.</td></tr>
+<tr><td>3</td><td><b>IOPS with no block size, mix or latency</b></td><td>Ask all three. State your assumption if they don't know.</td></tr>
+<tr><td>4</td><td><b>Sizing for 100% load</b></td><td>Aim for 50 to 70% of the rated figure. Remember the hockey stick.</td></tr>
+<tr><td>5</td><td><b>Forgetting growth and snapshot space</b></td><td>Add growth for every year, then room for snapshots.</td></tr>
+<tr><td>6</td><td><b>A smaller box at DR</b></td><td>DR must carry full production. Same performance, not half.</td></tr>
+<tr><td>7</td><td><b>Synchronous replication over a long distance</b></td><td>1 ms per 100 km. Over about 100 km: async or three sites.</td></tr>
+<tr><td>8</td><td><b>Counting data reduction twice</b></td><td>Backup data and encrypted data do not shrink again.</td></tr>
+<tr><td>9</td><td><b>Forgetting the small BOM lines</b></td><td>Ports, SFPs, cables, switch ports and licences, rack, power, installation, migration, training.</td></tr>
+<tr><td>10</td><td><b>Promising a performance number yourself</b></td><td>Only quote what the OEM's sizing tool or team has confirmed.</td></tr></table></div>
+<div class="key">Traps 1 and 10 are the most common in real bids. Now you have all ten.</div></div>
+</section>
+
+<section class="step" id="s-scen" data-t="Three clients. What do you say?">
+<div class="txt">
+<p>Read each one. Say your answer <b>out loud</b>, as if the client were in front of you. Then open it.</p>
+<div class="ask" data-a="Ask the four numbers first. Then: evenly growing VMs and a small team point to HCI (Nutanix), sized on cores, memory and usable storage with one node spare. Check the databases separately: a heavy or per-core-licensed database may stay on an array. Ask RPO and RTO to pick the DR mode. Check the backup product supports the new platform."><b>Client 1.</b> "We have 300 VMs on old servers and an old FC array. Our team is four people. Everything is due for refresh."</div>
+<div class="ask" data-a="Object storage, with Object Lock in compliance mode. 20 TB/hr is about 44 Gbps, so all-flash and enough 25 or 100 GbE ports with a spare path. Size on usable capacity with no data reduction, because the backup software has already reduced the data. Replicate between DC and DR. Confirm the product is certified with their backup software."><b>Client 2.</b> "RFP: backup storage, 500 TB usable per site, S3, immutable, restore at 20 TB per hour, at DC and DR."</div>
+<div class="ask" data-a="1,000 km is about 10 ms round trip: too far for synchronous. Zero loss needs a near site with a synchronous copy (same city), and asynchronous from there to the far DR. Ask how the database is replicated today, what link exists, and whether a near site is available. Add immutable snapshots and backup, because replication copies mistakes too."><b>Client 3.</b> "Our payments database must never lose a transaction. Our DR is in another state, 1,000 km away."</div>
+<div class="key">The pattern in all three: ask, classify, do one sum, name the risk, propose.</div>
+</div></section>
+
+<section class="step" id="s-talk" data-t="How to speak in the room">
+<div class="txt">
+<p>Knowing is half. The other half is saying it so that people trust you. Four habits:</p>
+<ol>
+<li><b>Requirement, then design, then reason.</b> "You need zero data loss over 700 km. So I suggest three sites. Because synchronous only works over short distances."</li>
+<li><b>One number per point.</b> "That restore needs about 56 Gbps." A number shows you worked it out.</li>
+<li><b>Say your assumptions.</b> "I have assumed 8K blocks and no data reduction." It protects you and it sounds senior.</li>
+<li><b>Say what you will confirm.</b> "I'll validate this in the OEM's sizing tool and come back by Thursday."</li>
+</ol>
+<div class="say">"I don't want to guess on that. Let me check with the OEM and send you a written answer tomorrow." Use this whenever you are unsure. It is never the wrong answer.</div>
+<div class="trap">Never name another customer, a price, a discount or a bid that is still open. Talk about the requirement, the design and your part in it.</div>
+<div class="key">Requirement, design, reason. One number. State the assumption. Promise the check.</div>
+</div></section>
+
+<section class="step" id="s-next" data-t="After Day 6: how to keep it for life">
+<div class="txt">
+<p>You have built the whole map in six days. What keeps it is <b>coming back to it at growing gaps</b>. Memory fades fast in the first days, and each recall slows the fading.</p>
+<ol>
+<li><b>Ten minutes a day for two weeks:</b> the <a href="review.html">review cards</a>. They bring back what you miss more often and what you know less often.</li>
+<li><b>Re-take the <a href="exam.html">final exam</a></b> after one week and again after two, without notes. It shows your weak colour.</li>
+<li><b>Use the <a href="lab.html">sizing lab</a> on real work.</b> The next time a quote arrives, check its numbers there before you forward it.</li>
+<li><b>Hang every new RFP line on a lesson.</b> When a clause is new to you, ask which of the four boxes it belongs to.</li>
+<li><b>Teach one thing a week</b> to a colleague. Explaining is the strongest way to remember.</li>
+</ol>
+<div class="key">Short and daily beats long and once. Recall beats re-reading.</div>
+<p>When you want a certificate to show for it: Pure and Nutanix both offer free partner training and entry certifications. You now have the base to pass them.</p>
+<p class="mut">Press Next for the last lesson quiz. After that, the final exam mixes all eleven lessons.</p>
+</div></section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow}=Course;
+onShow('s-class',()=>{const H=['Type','Media','Protocol','What matters','Protection','DR','Backup','Product examples','A real example'];
+  const D={'Core banking database':['<span class="tg blk">Block</span>','NVMe flash (TLC)','FC or NVMe/FC','IOPS and latency under 1 ms','Double parity, immutable snapshots','Sync to near site + async to far DR, or Data Guard','Database backup with log backups, one immutable copy','FlashArray//X or //XL, PowerMax, FlashSystem, VSP','The clean-room storage spec; the IBM FlashSystem refresh bid'],
+  'Virtual machines':['<span class="tg blk">Block</span> (inside HCI)','Flash','Ethernet between nodes','Balanced IOPS, simple operations','RF2 or RF3, snapshots','Async, NearSync or Metro, by RPO','Veeam, Commvault or HYCU','Nutanix, vSAN, or an array with VMware','Nutanix on Dell: 16 nodes at DC, 8 at DR'],
+  'Shared files':['<span class="tg fil">File</span>','QLC flash or disk','SMB and NFS','Number of users and files, capacity','Snapshots for quick undo','Async replication of shares','NDMP or snapshot-based backup','FlashArray//E, NetApp, PowerScale, Nutanix Files','File storage at 1.5 PiB per site on FlashArray//E'],
+  'Backup target':['<span class="tg obj">Object</span>','QLC flash for fast restore, or disk for low cost','S3','Restore throughput in TB per hour','Erasure coding, Object Lock','Bucket replication DC to DR','It is the backup. Add an offline or vault copy.','FlashBlade, StorageGRID, ObjectScale, Data Domain','The 1.5 PB FlashBlade object storage RFP'],
+  'Data lake and AI':['<span class="tg obj">Object</span> or <span class="tg fil">file</span>','QLC or TLC flash','S3, or NFS on 100 GbE','Throughput to many readers at once','Erasure coding','Replicate the important buckets','Usually protected by replication and versions','FlashBlade//S, NetApp, PowerScale, VAST','Data lake object tier on NetApp; GPU servers'],
+  'Cyber vault and clean room':['<span class="tg obj">Object</span> or backup appliance, plus <span class="tg blk">block</span> for the clean room','Flash for the clean room','S3 for the vault. FC or iSCSI for the clean room.','Restore speed and isolation','Immutable copies, air gap','The vault is a separate isolated copy','Scanned and test-restored regularly','FlashBlade + FlashArray with SafeMode, Dell Cyber Recovery, ZDLRA for Oracle','The public sector bank ransomware RFP']};
+  Object.keys(D).forEach(k=>$('#ds-b').append(el('button',{class:'btn',type:'button',onclick:e=>{$$('#ds-b .btn').forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));$('#ds-t').innerHTML=H.map((h,i)=>'<tr><td>'+h+'</td><td>'+D[k][i]+'</td></tr>').join('')}},k)));$('#ds-b .btn').click()});
+onShow('s-rfp',()=>{const R=[['"Usable capacity of 200 TiB after RAID 6, without considering data reduction, excluding hot spares"','Real usable space, in TiB. Compression and deduplication may not be counted. Check the vendor quote is usable and in TiB, not effective and in TB.'],
+  ['"Minimum 200,000 IOPS at 8K block size, 70:30 read/write, latency below 1 ms"','A full performance profile. Throughput is about 1.56 GB/s. You need the OEM sizing output as proof, and the box must not be at its limit to hold 1 ms.'],
+  ['"No single point of failure, dual active-active controllers, non-disruptive upgrades"','Two of everything, both controllers serving I/O, and updates with no downtime. Check that one controller can carry the whole load.'],
+  ['"Scalable to 1 PB without replacing the controllers"','Room to grow in the same system. Check the model\'s maximum capacity and how many shelves it takes. If it cannot reach 1 PB, you need the next model up.'],
+  ['"Shall support FC 32G, iSCSI 25G and NVMe-oF"','Protocols and port speeds. Count how many ports of each the bank really needs, and add SFPs and cables to the BOM.'],
+  ['"Synchronous and asynchronous replication, three-site topology"','The DC, near site, far DR design. Check the replication licences, that three sites are supported, and what link each hop needs.'],
+  ['"Immutable snapshots that cannot be deleted even by the administrator"','Ransomware protection on primary storage. Ask how long they are kept and who can change the setting. On Pure this is SafeMode.'],
+  ['"Data-at-rest encryption, AES-256, FIPS 140-2"','Everything on the drives is encrypted with a certified method. Check whether the bank wants keys held in its own key manager.'],
+  ['"99.9999% availability"','Six nines: about 32 seconds of downtime a year. Ask the OEM whether it gives this as a written guarantee and under what conditions.'],
+  ['"Restore throughput of at least 25 TB per hour"','For a backup target. That is 6.9 GB/s, about 56 Gbps. Check the target, the backup servers, the network and the production storage.'],
+  ['"5 years onsite warranty, 24×7, 4-hour response, failed drives retained by the bank"','The support level. Keeping failed drives is a separate, paid option with most OEMs. Make sure it is in the quote.'],
+  ['"The bidder shall submit a Manufacturer Authorisation Form"','Eligibility, not technology. Ask the OEM for the MAF early. Without it the bid is rejected.']];
+  R.forEach(r=>$('#rf').append(el('button',{type:'button',onclick:e=>{$$('#rf button').forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));$('#rf-o').textContent=r[1]}},r[0])))});
+</script>
+</body></html>

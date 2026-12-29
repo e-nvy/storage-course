@@ -1,0 +1,204 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 1</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quad .q{border-radius:16px;padding:18px;color:#fff;min-height:150px;background:var(--c)}
+.quad .q b{font:700 1.5rem Bahnschrift,sans-serif;display:block}.quad .q span{font-size:.92rem;opacity:.95}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.mini .panel{padding:12px}.mini h4{margin-bottom:8px}
+.sv{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.sv div{border-radius:12px;padding:10px 6px;text-align:center;font-weight:600;font-size:.85rem;background:var(--card);border:2px solid var(--line);transition:.3s}
+.sv div i{display:block;font:700 1.6rem Bahnschrift,sans-serif;font-style:normal;color:var(--mut)}
+.sv .y{border-color:var(--obj);background:color-mix(in srgb,var(--obj) 16%,var(--card))}.sv .y i{color:var(--obj)}
+.sv .n{opacity:.55}.sv .m{border-color:var(--spd);background:color-mix(in srgb,var(--spd) 16%,var(--card))}.sv .m i{color:var(--spd)}
+</style></head>
+<body data-lesson="l1"><main>
+
+<section class="step" id="s-map" data-t="The whole course fits on one map">
+<div class="vis"><div class="quad">
+<div class="q" style="--c:#5b6777"><b>Where?</b><span>Where does the data live?<br>Disk, flash, tape.</span></div>
+<div class="q" style="--c:var(--blk)"><b>How to reach it?</b><span>Block, file or object.<br>FC, iSCSI, NFS, S3.</span></div>
+<div class="q" style="--c:var(--spd)"><b>How fast?</b><span>IOPS, throughput, latency.</span></div>
+<div class="q" style="--c:var(--prt)"><b>How safe?</b><span>RAID, snapshots, backup, replication.</span></div>
+</div></div>
+<div class="txt">
+<p>Storage looks like a hundred topics. It is really <b>four questions</b>.</p>
+<p>Every product, every RFP line and every client question fits in one of these four boxes. When you feel lost this week, come back to this picture and ask: <i>which box am I in?</i></p>
+<div class="key">Where does it live? How do I reach it? How fast? How safe?</div>
+<h3>How to use these lessons</h3>
+<ul><li>One step at a time. Use the <b>Next</b> button or the arrow keys.</li>
+<li>When you see a <b>Stop and recall</b> box, answer <b>out loud</b> before you click. Pulling an answer out of your head is what makes it stay.</li>
+<li>The colours never change. <span class="tg blk">Block</span> is always orange, <span class="tg fil">file</span> blue, <span class="tg obj">object</span> green, <span class="tg spd">speed</span> yellow, <span class="tg prt">protection</span> violet, <span class="tg bak">backup</span> teal, <span class="tg rep">replication</span> pink.</li></ul>
+</div></section>
+
+<section class="step" id="s-what" data-t="Compute thinks. Memory forgets. Storage remembers.">
+<div class="vis"><div class="panel"><div class="flow">
+<div class="bx" style="flex:1">CPU<small>The worker.<br>Does the thinking.</small></div>
+<div class="bx spd" style="flex:1">Memory (RAM)<small>The desk.<br>Very fast, small.<br>Wiped when power goes.</small></div>
+<div class="bx prt" style="flex:1">Storage<small>The cupboard.<br>Slower, huge.<br>Keeps data with no power.</small></div>
+</div></div></div>
+<div class="txt">
+<p>A server has three jobs. The CPU works on data. The memory holds what is being worked on <b>right now</b>. The storage keeps everything <b>for later</b>.</p>
+<p>Memory is fast because it is tiny and electric. But switch the power off and it is empty. Storage is <b>persistent</b>: the data is still there after a power cut.</p>
+<div class="pic">A clerk (CPU) works at a desk (memory). The desk is small and is cleared every night. The files that matter go back into the cupboard (storage).</div>
+<p>All of storage engineering is about making the cupboard <b>bigger, faster, safer and shared</b>.</p>
+<div class="ask" data-a="Memory loses everything when the power goes. Storage is persistent: it keeps the data without power. A bank cannot lose a balance because of a power cut.">Why can a bank not keep its accounts only in memory?</div>
+</div></section>
+
+<section class="step" id="s-journey" data-t="The journey of one write">
+<div class="vis"><div class="stage" id="jr" style="height:480px"><div class="acts"><button class="btn" id="jr-go" type="button">Send one write</button></div><div class="cap" id="jr-cap">Drag to turn the tower. Click a layer to see what it does.</div></div></div>
+<div class="txt">
+<p>When an application saves something, the data travels down through seven layers and an <b>"OK"</b> comes back up. Press <b>Send one write</b> and watch.</p>
+<div class="card" id="jr-side"><b>Click any layer in the tower.</b></div>
+<div class="key">A write is finished only when the OK comes all the way back. The time for that round trip is the latency.</div>
+<p class="mut">Every product you will meet this week lives in one of these layers. A SAN switch is layer 5. A Pure FlashArray is layers 6 and 7. A Nutanix CVM is layer 6 running inside the server.</p>
+</div></section>
+
+<section class="step" id="s-three" data-t="Three ways to hand out storage">
+<div class="vis"><div class="grid" style="grid-template-columns:1fr">
+<div class="card blk" style="border-left:8px solid var(--blk)"><span class="tg blk">Block</span> <b>A numbered locker room.</b><br>The storage gives the server a raw, empty disk. The server decides what goes where. For databases and virtual machines.</div>
+<div class="card fil" style="border-left:8px solid var(--fil)"><span class="tg fil">File</span> <b>A shared filing cabinet.</b><br>The storage keeps folders and files, and many people open them over the network. For shared folders and documents.</div>
+<div class="card obj" style="border-left:8px solid var(--obj)"><span class="tg obj">Object</span> <b>A valet parking desk.</b><br>You hand over the item, you get a ticket. You don't know or care where it is parked. For backups, archives and data lakes.</div>
+</div></div>
+<div class="txt">
+<p>There are only three ways a storage system presents itself to the world. You will go deep on Day 3. Today, just hang three pictures on three colours.</p>
+<div class="key">Block = lockers. File = cabinet. Object = valet ticket.</div>
+<div class="you">A backup-target bid for one bank was <span class="tg obj">object</span> (S3). A clean-room storage spec for another bank was <span class="tg blk">block</span> (FC and iSCSI). Banks buy both ends.</div>
+<div class="ask" data-a="Block. A database wants a raw disk that it manages itself, with the lowest latency.">A bank's Oracle database needs storage. Which of the three?</div>
+</div></section>
+
+<section class="step" id="s-where" data-t="Where the storage sits">
+<div class="vis"><div class="mini">
+<div class="panel"><h4>DAS</h4><div class="flow col"><div class="bx">Server<small>disks inside</small></div></div><p class="sm mut" style="margin:8px 0 0">Direct-attached. Disks belong to one server.</p></div>
+<div class="panel"><h4>SAN</h4><div class="flow col"><div class="bx">Servers</div><div class="bx" style="min-width:140px">FC / Ethernet switches</div><div class="bx blk">Storage array<small>gives blocks</small></div></div></div>
+<div class="panel"><h4>NAS</h4><div class="flow col"><div class="bx">Users and servers</div><div class="bx" style="min-width:140px">Normal network</div><div class="bx fil">File server<small>gives files</small></div></div></div>
+<div class="panel"><h4>HCI</h4><div class="flow"><div class="bx prt">Node<small>CPU+disks</small></div><div class="bx prt">Node<small>CPU+disks</small></div><div class="bx prt">Node<small>CPU+disks</small></div></div><p class="sm mut" style="margin:8px 0 0">Software joins all disks into one pool.</p></div>
+</div></div>
+<div class="txt">
+<ul>
+<li><b>DAS</b> (direct-attached): disks inside or plugged into one server. Simple, but nobody else can use them.</li>
+<li><b>SAN</b> (storage area network): a shared array gives <span class="tg blk">blocks</span> to many servers over a dedicated network.</li>
+<li><b>NAS</b> (network-attached storage): a box that shares <span class="tg fil">files</span> over the normal network.</li>
+<li><b>HCI</b> (hyperconverged): no separate array. Each server brings its own disks and software pools them. This is Nutanix.</li>
+<li><b>Cloud</b>: the same three types, rented. AWS calls them EBS (block), EFS (file) and S3 (object).</li>
+</ul>
+<div class="nx">In Nutanix the "array" is software. The CVM on every node does the job that the two controllers do in a Pure or NetApp box.</div>
+<div class="ask" data-a="SAN gives blocks over a dedicated network (usually Fibre Channel). NAS gives files over the normal Ethernet network.">SAN and NAS, in one sentence each?</div>
+</div></section>
+
+<section class="step wide" id="s-vs" data-t="Storage, snapshot, replication, backup, archive: five different jobs">
+<div class="txt" style="max-width:none">
+<p>This is where most people get confused, so take it slowly. These five are <b>not</b> five versions of the same thing. Each one answers a different question.</p>
+<div class="wrap"><table class="tb">
+<tr><th>Name</th><th>What it is</th><th>The question it answers</th><th>On your phone, it is like...</th></tr>
+<tr><td><b>Primary storage</b></td><td>Where live data sits and is used every second.</td><td>"Where do I work?"</td><td>The photos on your phone.</td></tr>
+<tr><td><span class="tg prt">Snapshot</span></td><td>A frozen picture of the data at one moment, kept <b>inside the same system</b>. Instant to take, instant to go back to.</td><td>"Can I undo the last hour?"</td><td>The "Recently deleted" folder.</td></tr>
+<tr><td><span class="tg rep">Replication</span></td><td>A <b>live twin</b> at another site. Every change is copied across, good or bad.</td><td>"If this site dies, can I keep running?"</td><td>Cloud sync. Delete a photo on one device and it vanishes on all.</td></tr>
+<tr><td><span class="tg bak">Backup</span></td><td><b>Separate, older copies</b> on a different system, kept for days, months or years.</td><td>"Can I go back to last Tuesday?"</td><td>Copying all photos to a hard disk every Sunday.</td></tr>
+<tr><td><b>Archive</b></td><td>Old data <b>moved out</b> to cheap storage and kept for years. The original is removed.</td><td>"Where do I keep what I rarely need?"</td><td>Moving 2015 albums to a drive in the cupboard.</td></tr>
+</table></div>
+<div class="key">Storage is where data lives. Backup is how you go back in time. Replication is how you survive losing a site. You need all three.</div>
+<div class="trap">Replication is not backup. If someone deletes a table at 11:00, the delete reaches the DR site at 11:00 too. Only a snapshot or a backup can bring that table back.</div>
+<div class="ask" data-a="Backup keeps older copies so you can go back in time. Replication keeps only the latest state at a second site so you can keep running. Replication copies mistakes too.">What is the difference between backup and replication?</div>
+</div></section>
+
+<section class="step" id="s-saves" data-t="Try it: what saves you?">
+<div class="vis"><div class="panel">
+<div class="row" id="sv-btn"></div>
+<div class="sv" id="sv-grid"></div>
+<p id="sv-why" style="margin:14px 0 0;font-weight:600"></p>
+</div></div>
+<div class="txt">
+<p>Pick a disaster. See which protection actually helps. Try to <b>guess before you click</b>.</p>
+<p>Green means it saves you. Yellow means only if set up well. Grey means it does not help at all.</p>
+<div class="key">RAID is not backup. A snapshot is not backup. Replication is not backup.</div>
+<div class="say">"These layers do different jobs. RAID covers a failed disk, replication covers a lost site, and backup covers mistakes and attacks. I'd like to check that you have each one."</div>
+<div class="you">One real ransomware RFP asked for exactly the last column: a locked copy that nobody can delete, plus a clean place to test it.</div>
+</div></section>
+
+<section class="step" id="s-units" data-t="Units: the two traps that cost real money">
+<div class="vis"><div class="panel">
+<h4>TB or TiB?</h4>
+<div class="row" style="margin:8px 0"><input type="number" id="u-tb" value="100" min="0"> <label>TB is the same as</label></div>
+<div class="outs"><div class="out prt"><small>TiB</small><div class="big" id="u-tib"></div></div><div class="out"><small>You "lose"</small><div class="big" id="u-loss"></div></div></div>
+<h4 style="margin-top:14px">Bits or bytes?</h4>
+<div class="row" style="margin:8px 0"><input type="number" id="u-gb" value="10" min="0"> <label>Gbps link carries at most</label></div>
+<div class="outs"><div class="out spd"><small>GB per second</small><div class="big" id="u-gbs"></div></div><div class="out spd"><small>TB per hour</small><div class="big" id="u-tbh"></div></div></div>
+</div></div>
+<div class="txt">
+<p><b>Trap 1: TB and TiB are not the same.</b> Disk makers count in thousands: 1 TB = 1,000 GB. Computers count in 1,024s: 1 TiB = 1,024 GiB. So <b>1 TB is only 0.91 TiB</b>. At petabyte size the gap is 11%.</p>
+<p><b>Trap 2: networks count in bits, storage counts in bytes.</b> A small <b>b</b> is a bit. A big <b>B</b> is a byte, which is 8 bits. So a 10 Gb<b>ps</b> link moves at most 1.25 G<b>B</b> each second.</p>
+<div class="you">One bank asked for 1.5 P<b>i</b>B usable. That is 1.69 PB. If you quote 1.5 PB you are 11% short, and that is a whole shelf of flash.</div>
+<div class="say">"Is that figure in TB or TiB, and is it usable capacity?" Ask this every time. It makes you sound careful, and it protects the BOM.</div>
+<div class="ask" data-a="About 0.91 TiB. To go from TB to TiB, multiply by 0.909.">1 TB is about how many TiB?</div>
+</div></section>
+
+<section class="step" id="s-four" data-t="The four numbers behind every storage design">
+<div class="vis"><div class="grid" style="grid-template-columns:1fr 1fr">
+<div class="card"><div class="big">Capacity</div>How much data? Usable TB or TiB, today.</div>
+<div class="card spd"><div class="big">Performance</div>How many IOPS, at what size, at what latency?</div>
+<div class="card rep"><div class="big">Availability</div>How much downtime and data loss is allowed? (RTO and RPO)</div>
+<div class="card obj"><div class="big">Growth</div>How much more each year, for how many years?</div>
+</div></div>
+<div class="txt">
+<p>You already size compute by cores and memory. Storage has <b>four</b> inputs. If the client gives you only "we need 200 TB", you have one of four.</p>
+<p>The rest of the course teaches you what each number means, how to calculate it, and what to propose when you have all four.</p>
+<div class="say">"Besides capacity, what performance do the applications need, how much downtime and data loss can the business accept, and how fast will this grow?"</div>
+<div class="ask" data-a="Capacity, performance, availability (RPO and RTO), and growth.">Name the four numbers.</div>
+</div></section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt">
+<ul>
+<li>Storage answers four questions: <b>where, how to reach, how fast, how safe</b>.</li>
+<li>A write goes down seven layers and the OK comes back. That round trip is <span class="tg spd">latency</span>.</li>
+<li><span class="tg blk">Block</span> = lockers, <span class="tg fil">file</span> = cabinet, <span class="tg obj">object</span> = valet ticket.</li>
+<li>DAS, SAN, NAS and HCI are just <b>where the disks sit</b>.</li>
+<li>Storage, snapshot, <span class="tg rep">replication</span>, <span class="tg bak">backup</span> and archive do five different jobs.</li>
+<li>Always ask: TB or TiB? Bits or bytes? Usable or raw?</li>
+</ul>
+<div class="key">Teach it back: imagine a new colleague asks "why do we need backup if we already have DR?" Answer out loud in 30 seconds.</div>
+<p class="mut">Then press Next for a short quiz.</p>
+</div></section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,el,onShow,scene3d,fmt}=Course;
+/* the journey tower */
+onShow('s-journey',()=>{
+  const L=[['Application','#dbe3e9','The program that wants to save something. Example: the core banking database saving a transaction.','dk'],
+  ['File system','#2b83d0','Keeps the list of files and where each one sits on the disk. Examples: NTFS, ext4, XFS, Oracle ASM.'],
+  ['Volume (LUN)','#e8742a','The "disk" that the server sees. It may really be a slice of a big array far away. LUN means logical unit number.'],
+  ['HBA / network card','#7b93a6','The card in the server that puts the data on the cable. For Fibre Channel it is called an HBA.'],
+  ['Switch','#63d4e8','The storage network. Fibre Channel switches or Ethernet switches. Always two, so one can fail.','dk'],
+  ['Storage controller','#5f778b','The brain of the storage. It receives the write, protects it, shrinks it and decides where it goes.'],
+  ['Media','#ffc83d','The flash or disk where the data finally rests.','dk']];
+  const side=$('#jr-side'),cap=$('#jr-cap');let lay=[],busy=0;
+  const pick=k=>{if(k==null)return;const i=+k;lay.forEach((c,j)=>c.classList.toggle('ghost',j!==i));side.innerHTML='<b>Layer '+(i+1)+': '+L[i][0]+'</b><br>'+L[i][2];cap.textContent=L[i][0]};
+  const sc=scene3d($('#jr'),{rx:-16,ry:-34,W:560,H:640,onPick:pick});
+  L.forEach((l,i)=>lay.push(sc.cub({w:330,h:40,d:210,y:-195+i*65,c:l[1],p:String(i),cls:l[3]||'',txt:{front:l[0],top:l[0]}})));
+  const pk=sc.cub({w:26,h:26,d:26,x:0,y:-260,z:135,c:'#fff2b0',cls:'hide'}),ok=sc.cub({w:26,h:26,d:26,x:60,y:195,z:135,c:'#46b873',cls:'hide',txt:{front:'OK'}});
+  $('#jr-go').onclick=()=>{if(busy)return;busy=1;lay.forEach(c=>c.classList.remove('ghost'));pk.classList.remove('hide');ok.classList.add('hide');pk.mv(0,-260,135);let i=0;
+    const down=()=>{if(i<7){pk.mv(0,-195+i*65,135);cap.innerHTML='<b>Down:</b> '+L[i][0];i++;setTimeout(down,650)}else{pk.classList.add('hide');ok.classList.remove('hide');ok.mv(60,195,135);i=6;setTimeout(up,400)}};
+    const up=()=>{if(i>=0){ok.mv(60,-195+i*65,135);cap.innerHTML='<b>OK going back up:</b> '+L[i][0];i--;setTimeout(up,380)}else{cap.innerHTML='<b>Done.</b> The application now knows its data is safe. The whole trip took well under a millisecond on flash.';busy=0}};
+    down()};
+});
+/* what saves you */
+onShow('s-saves',()=>{
+  const P=['RAID','Snapshot','Replication','Backup','Locked copy'];
+  const D=[['One disk dies','ynnnn','RAID rebuilds the lost data onto a spare disk. Nobody even notices. Nothing else is needed.'],
+  ['The whole array dies','nnymn','RAID and snapshots live inside the dead box, so they are gone too. Replication keeps you running at the other site. Backup works, but the restore is slow.'],
+  ['The whole city is down','nnymn','Only a copy that is far away helps: replication to a far DR site, or backups stored offsite.'],
+  ['Someone deletes a table','nynyn','Replication copied the delete in a second. A snapshot is the fastest way back. A backup works too.'],
+  ['Ransomware with admin rights','nmnmy','The attacker encrypts live data (replication copies that too) and then deletes snapshots and backups. Only a copy that nobody can change or delete survives for sure.'],
+  ['Auditor wants data from 8 years ago','nnnyn','Only backups kept for a long time, or an archive, hold data that old.']];
+  const g=$('#sv-grid'),b=$('#sv-btn'),why=$('#sv-why');
+  P.forEach(p=>g.append(el('div',null,'<i>?</i>'+p)));
+  D.forEach((d,i)=>b.append(el('button',{class:'btn',type:'button',onclick:e=>{[...b.children].forEach(x=>x.setAttribute('aria-pressed',x===e.currentTarget));
+    [...g.children].forEach((c,j)=>{const s=d[1][j];c.className=s;c.firstChild.textContent=s==='y'?'✓':s==='m'?'~':'✗'});why.textContent=d[2]}},d[0])));
+});
+/* units */
+onShow('s-units',()=>{const f=()=>{const tb=+$('#u-tb').value||0,g=+$('#u-gb').value||0;$('#u-tib').textContent=fmt(tb*1e12/2**40,1);$('#u-loss').textContent=fmt(tb-tb*1e12/2**40,1);$('#u-gbs').textContent=fmt(g/8,2);$('#u-tbh').textContent=fmt(g/8*3.6,1)};
+  $('#u-tb').oninput=f;$('#u-gb').oninput=f;f()});
+</script>
+</body></html>

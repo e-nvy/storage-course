@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Final exam</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.ex{max-width:760px;margin:0 auto}.lr{display:grid;grid-template-columns:1fr 150px 60px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.lr a{color:var(--ink);font-weight:600;text-decoration:none}.lr a:hover{text-decoration:underline}
+.lr .meter{height:14px;margin:0}.miss{border-left:6px solid var(--bad)}.miss p{margin:0 0 6px}
+@media(max-width:600px){.lr{grid-template-columns:1fr 70px 50px}}
+</style></head>
+<body><div class="page" style="padding-top:24px"><div class="ex" id="ex"></div></div>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,store,today,LESSONS}=Course;Course.header('Final exam','exam');
+const X=$('#ex'),sh=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+function pick(n){const qs=[];LESSONS.forEach(L=>sh(((BANK[L.id]||{}).quiz||[]).map(q=>Object.assign({l:L.id},q))).slice(0,2).forEach(q=>qs.push(q)));
+  sh(BANK.exam||[]).slice(0,Math.max(0,n-qs.length)).forEach(q=>qs.push(q));return sh(qs)}
+function intro(){X.innerHTML='';const p=store.get('exam',null),nd=LESSONS.filter(L=>store.get('done',{})[L.id]).length;
+  X.append(el('h1',null,'Final exam'),el('p',{style:'font-size:1.1rem;margin-top:10px'},'30 questions, mixed from all eleven lessons: two from each lesson, plus eight that join several ideas together. Different questions each time.'));
+  const c=el('div',{class:'card'});c.innerHTML='<b>Rules that make it useful</b><ul><li>No notes, no cheat sheet. Close the other tabs.</li><li>Do the sums on paper. There is no timer.</li><li>After each answer, read the reason, right or wrong.</li><li>80% or more means you are ready. Below that, the result tells you which lesson to read again.</li></ul>';X.append(c);
+  if(nd<LESSONS.length)X.append(el('div',{class:'card spd',style:'border-left:6px solid var(--spd)'},'You have finished '+nd+' of 11 lessons. You can take the exam now as a first measure, but it is meant for after Lesson 11.'));
+  if(p&&p.hist&&p.hist.length){const h=el('div',{class:'card'});h.innerHTML='<b>Your tries so far</b>'+p.hist.slice(-6).map(r=>'<div class="lr" style="grid-template-columns:1fr 150px 60px"><span>'+r.d+'</span><div class="meter '+(r.s/r.n>=.8?'obj':'spd')+'"><i style="width:'+Math.round(r.s/r.n*100)+'%"></i></div><b>'+r.s+'/'+r.n+'</b></div>').join('');X.append(h)}
+  X.append(el('button',{class:'btn pri',type:'button',style:'font-size:1.1rem;padding:12px 22px',onclick:run},'Start the exam →'))}
+function run(){X.innerHTML='';const qs=pick(30),box=el('div');X.append(el('h2',{style:'margin-bottom:12px'},'Final exam'),box);window.scrollTo(0,0);
+  Course.runQuiz(box,qs,(score,res)=>result(score,res))}
+function result(score,res){const n=res.length,pc=Math.round(score/n*100),p=store.get('exam',null)||{hist:[]};
+  const rec={s:score,n:n,d:today()};p.hist.push(rec);p.last=rec;if(!p.best||score/n>=p.best.s/p.best.n)p.best=rec;store.set('exam',p);
+  X.innerHTML='';window.scrollTo(0,0);
+  X.append(el('div',{class:'big '+(pc>=80?'obj':'spd'),style:'font-size:3.4rem'},pc+'%'),el('p',{style:'font-size:1.15rem;margin-top:6px'},score+' of '+n+'. '+(pc>=90?'Excellent. You can explain this field to a client.':pc>=80?'Ready. Tidy up the weak lessons below and you are solid.':pc>=60?'A good base. Read the weak lessons below once more, then try again in two days.':'This is a first measure, not a verdict. Go back through the lessons marked below, one a day, and try again.')));
+  const by={};res.forEach(r=>{const k=r.q.l;by[k]=by[k]||{ok:0,n:0};by[k].n++;if(r.ok)by[k].ok++});
+  const c=el('div',{class:'card'});c.append(el('b',null,'By lesson'));
+  LESSONS.forEach((L,i)=>{const b=by[L.id];if(!b)return;const f=b.ok/b.n,row=el('div',{class:'lr'});
+    row.append(el('a',{href:L.f},(i+1)+'. '+L.t+(f<.67?' — read again':'')),el('div',{class:'meter '+(f>=.67?'obj':'bad')},'<i style="width:'+Math.round(f*100)+'%"></i>'),el('b',null,b.ok+'/'+b.n));c.append(row)});X.append(c);
+  const miss=res.filter(r=>!r.ok);
+  if(miss.length){X.append(el('h3',null,'The ones you missed'),el('p',{class:'mut'},'Read each once, slowly. These are your most valuable '+miss.length+' minutes.'));
+    miss.forEach(r=>{const m=el('div',{class:'card miss'});m.innerHTML='<p><b>'+r.q.q+'</b></p><p><span class="tg obj">'+r.q.o[r.q.a]+'</span></p><p class="mut">'+(r.q.w||'')+'</p>';X.append(m)})}
+  const row=el('div',{class:'row',style:'margin-top:16px'});row.append(el('button',{class:'btn pri',type:'button',onclick:run},'Try again with new questions'),el('a',{class:'btn',href:'review.html'},'Review cards'),el('a',{class:'btn',href:'home.html'},'Home'));X.append(row)}
+intro();
+</script>
+</body></html>

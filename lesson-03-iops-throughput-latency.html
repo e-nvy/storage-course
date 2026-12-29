@@ -1,0 +1,212 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 3</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.f3{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;text-align:center;margin:12px 0}
+.f3 .op{font:700 1.6rem Bahnschrift,sans-serif;color:var(--mut)}
+#hk svg{width:100%;height:auto;display:block}
+.spec span{display:inline-block;padding:2px 8px;border-radius:8px;margin:2px;font-weight:700;background:color-mix(in srgb,var(--c) 18%,var(--card));color:var(--c);cursor:default}
+</style></head>
+<body data-lesson="l3"><main>
+
+<section class="step" id="s-three" data-t="Three numbers at the bank counter">
+<div class="vis"><div class="grid" style="grid-template-columns:1fr">
+<div class="card spd" style="border-left:8px solid var(--spd)"><div class="big">IOPS</div><b>How many customers are served each second.</b><br>Input/output operations per second. One read or one write is one operation.</div>
+<div class="card spd" style="border-left:8px solid var(--spd)"><div class="big">Throughput</div><b>How much money moves each second.</b><br>Megabytes per second (MB/s). The total weight of data, not the count.</div>
+<div class="card spd" style="border-left:8px solid var(--spd)"><div class="big">Latency</div><b>How long one customer waits.</b><br>Milliseconds (ms) for one operation, from request to OK.</div>
+</div></div>
+<div class="txt">
+<p>This is the <b>"How fast?"</b> box of the map. Speed in storage is never one number. It is three, and people mix them up all the time.</p>
+<div class="pic">Think of the counters in a bank branch. A branch can serve <b>many small customers</b> (high IOPS) or a <b>few customers with truckloads of cash</b> (high throughput). And every customer cares about <b>how long they stand in line</b> (latency).</div>
+<div class="key">IOPS counts operations. Throughput weighs data. Latency times one operation.</div>
+<div class="ask" data-a="IOPS: operations per second. Throughput: MB of data per second. Latency: the time one operation takes.">Without looking: what are the three numbers and what does each one measure?</div>
+</div></section>
+
+<section class="step" id="s-size" data-t="The missing piece: how big is one I/O?">
+<div class="vis"><div class="panel"><p style="margin-top:0"><b>The same 1 MB of data</b> can travel as:</p>
+<p class="sm mut" style="margin:0">256 small I/Os of 4 KB</p><div class="lane" id="sz1" style="display:flex;gap:1px;flex-wrap:wrap;margin-bottom:12px"></div>
+<p class="sm mut" style="margin:0">16 I/Os of 64 KB</p><div id="sz2" style="display:flex;gap:2px;margin-bottom:12px"></div>
+<p class="sm mut" style="margin:0">1 big I/O of 1 MB</p><div style="height:22px;border-radius:4px;background:var(--spd)"></div></div></div>
+<div class="txt">
+<p>Each I/O carries a certain amount of data. That is the <b>I/O size</b>, also called <b>block size</b>.</p>
+<ul><li>A database reads and writes <b>small</b> pieces: 4 KB or 8 KB.</li><li>A backup or a video moves <b>big</b> pieces: 256 KB or 1 MB.</li></ul>
+<p>Small I/Os mean many operations for little data. Big I/Os mean few operations for a lot of data.</p>
+<div class="pic">A database customer withdraws ₹500 two hundred times. A backup customer arrives once with a truck. Same total money, completely different work for the counter.</div>
+<div class="key">An IOPS number without a block size tells you nothing.</div>
+</div></section>
+
+<section class="step" id="s-gold" data-t="The golden formula">
+<div class="vis"><div class="panel spd">
+<div class="f3"><div class="out spd"><small>IOPS</small><div class="big" id="g-io"></div></div><div class="op">×</div><div class="out spd"><small>I/O size</small><div class="big" id="g-bs"></div></div><div class="op">=</div><div class="out spd"><small>Throughput</small><div class="big" id="g-mb"></div></div></div>
+<label>IOPS</label><input type="range" id="g-s" min="2" max="6" step="0.01" value="5">
+<div class="row" id="g-b" style="margin:10px 0"></div>
+<p id="g-t" style="margin:0;font-weight:600"></p>
+<div class="row" style="margin-top:12px"><span class="sm mut">Try:</span><button class="btn" data-p="5,8">Busy database</button><button class="btn" data-p="3,1024">Backup stream</button><button class="btn" data-p="5.3,8">Your 200K IOPS spec</button></div>
+</div></div>
+<div class="txt">
+<div class="key">Throughput (MB/s) = IOPS × I/O size (KB) ÷ 1024</div>
+<p>This one line connects all the speed numbers. Move the slider and change the size.</p>
+<p>Notice two things:</p>
+<ul><li><b>100,000 IOPS at 8 KB</b> is only about 780 MB/s. Huge IOPS, modest throughput.</li><li><b>1,000 IOPS at 1 MB</b> is 1,000 MB/s. Tiny IOPS, bigger throughput.</li></ul>
+<p>So a "100,000 IOPS" box and a "1 GB/s" box are not rivals. They may be the same box doing different work.</p>
+<div class="say">"At what block size is that IOPS figure?" If the client does not know, assume 8 KB for databases and say that you assumed it.</div>
+<div class="ask" data-a="50,000 × 8 ÷ 1024 = about 390 MB/s.">50,000 IOPS at 8 KB. Roughly how many MB/s?</div>
+</div></section>
+
+<section class="step" id="s-work" data-t="Every workload has a shape">
+<div class="vis"><div class="panel"><div class="row" id="w-b"></div>
+<div class="outs"><div class="out"><small>I/O size</small><div class="big" id="w-1" style="font-size:1.4rem"></div></div><div class="out"><small>Pattern</small><div class="big" id="w-2" style="font-size:1.4rem"></div></div><div class="out"><small>Read : write</small><div class="big" id="w-3" style="font-size:1.4rem"></div></div><div class="out spd"><small>What matters most</small><div class="big" id="w-4" style="font-size:1.4rem"></div></div></div>
+<p id="w-t" style="margin:0"></p></div></div>
+<div class="txt">
+<p>Four things describe a workload:</p>
+<ol><li><b>I/O size</b>: small or large.</li><li><b>Pattern</b>: <b>random</b> (jumping around) or <b>sequential</b> (one long stream).</li><li><b>Read / write mix</b>: for example 70:30.</li><li><b>Which number matters</b>: IOPS and latency, or throughput.</li></ol>
+<p>Click each workload. See how the shape changes.</p>
+<div class="key">Databases care about IOPS and latency. Backup, analytics and AI care about throughput.</div>
+<div class="you">One object storage RFP asked for a restore speed in TB per hour: a throughput number. A clean-room spec asked for 200,000 IOPS: a database-style number. Now you know why they were written differently.</div>
+<div class="ask" data-a="Throughput. A restore is a few large sequential streams. Nobody counts IOPS for a restore; they count TB per hour.">For a backup restore, which number matters: IOPS or throughput?</div>
+</div></section>
+
+<section class="step" id="s-lat" data-t="Latency: what is good?">
+<div class="vis"><div class="wrap"><table class="tb"><tr><th>Workload</th><th>Good latency</th></tr>
+<tr><td>Core banking, payments, trading databases</td><td><b>under 1 ms</b></td></tr>
+<tr><td>General virtual machines, application servers</td><td>1 to 5 ms</td></tr>
+<tr><td>Virtual desktops (VDI)</td><td>under 5 ms</td></tr>
+<tr><td>File shares</td><td>5 to 20 ms is fine</td></tr>
+<tr><td>Backup and archive</td><td>Nobody measures it. Throughput matters.</td></tr></table></div>
+<p class="sm mut">1 millisecond (ms) = 1,000 microseconds (µs). All-flash arrays quote 0.2 to 1 ms. Disk arrays gave 5 to 20 ms.</p></div>
+<div class="txt">
+<p>Latency is what the application <b>feels</b>. A database does one small read, waits for it, then does the next. If each wait is 10 ms it can do at most 100 steps a second, however many IOPS the box claims.</p>
+<p>The latency a server sees is the sum of every layer in the tower from Lesson 1: server queue, cable, switch, controller, media. Flash removed the biggest part, the media.</p>
+<div class="pic">A cashier who takes 10 seconds per customer can never serve more than 6 a minute, even if the hall has 500 chairs.</div>
+<div class="say">"For core banking we design for under one millisecond, and steady. Consistent latency matters more than a peak IOPS number."</div>
+<div class="ask" data-a="Under 1 millisecond, and consistent.">What latency do you design for with a core banking database?</div>
+</div></section>
+
+<section class="step" id="s-hock" data-t="The hockey stick: why you never run at 100%">
+<div class="vis"><div class="panel" id="hk">
+<svg viewBox="0 0 500 300"><line x1="50" y1="260" x2="480" y2="260" stroke="currentColor" opacity=".4"/><line x1="50" y1="20" x2="50" y2="260" stroke="currentColor" opacity=".4"/><text x="265" y="292" text-anchor="middle" fill="currentColor" font-size="14">How busy the storage is (% of its maximum IOPS)</text><text x="16" y="140" text-anchor="middle" fill="currentColor" font-size="14" transform="rotate(-90 16 140)">Latency</text><rect x="351" y="20" width="129" height="240" fill="#d7373d" opacity=".10"/><text x="415" y="38" text-anchor="middle" fill="#d7373d" font-size="13" font-weight="700">danger zone</text><path id="hk-p" fill="none" stroke="#d49500" stroke-width="4"/><circle id="hk-d" r="9" fill="#d7373d"/></svg>
+<label>Load: <span id="hk-u"></span>%</label><input type="range" id="hk-s" min="5" max="97" value="50" class="spd">
+<div class="outs"><div class="out spd"><small>Latency at this load</small><div class="big" id="hk-l"></div></div><div class="out"><small>Compared with an idle box</small><div class="big" id="hk-x"></div></div></div>
+</div></div>
+<div class="txt">
+<p>Latency does not rise in a straight line. It stays flat for a long time and then shoots up. Slide the load and watch the dot.</p>
+<p>At half load, the wait has only doubled. At 90% it is ten times. At 97% the queue explodes.</p>
+<div class="pic">A highway at half capacity flows freely. Add the last 10% of cars and everybody stops.</div>
+<div class="key">A vendor's "maximum IOPS" is measured at the edge of the cliff. Size the box to run at 50 to 70% of that.</div>
+<div class="trap">If the DR array is smaller than the DC array, it will sit in the danger zone on the day you fail over. DR must carry the full production load.</div>
+<div class="ask" data-a="Because latency rises sharply near the maximum. You need headroom for peaks, growth, a failed controller and rebuilds. Aim for 50 to 70% of rated IOPS.">The client needs 100,000 IOPS. Why not buy a box rated for exactly 100,000?</div>
+</div></section>
+
+<section class="step" id="s-qd" data-t="How IOPS and latency are tied together">
+<div class="txt">
+<p>One more link, and then you can check any number a vendor gives you.</p>
+<div class="key">IOPS = I/Os in flight ÷ latency (in seconds)</div>
+<p>"I/Os in flight" is how many requests are being worked on at the same moment. Its technical name is <b>queue depth</b>.</p>
+<ul><li>One request at a time, 0.5 ms each: 1 ÷ 0.0005 = <b>2,000 IOPS</b>.</li><li>32 requests at a time, 0.5 ms each: 32 ÷ 0.0005 = <b>64,000 IOPS</b>.</li><li>One request at a time on a disk, 10 ms each: <b>100 IOPS</b>.</li></ul>
+<p>So high IOPS needs <b>low latency</b> or <b>lots of parallel work</b>, usually both. Flash gives the first. NVMe, with its thousands of queues, gives the second.</p>
+<div class="pic">One cashier taking 30 seconds serves 2 customers a minute. Open 32 counters and you serve 64 a minute. Nobody waits less, but the branch does more.</div>
+<div class="ask" data-a="16 ÷ 0.001 = 16,000 IOPS.">16 I/Os in flight, each taking 1 ms. How many IOPS?</div>
+</div></section>
+
+<section class="step" id="s-find" data-t="Where do the client's numbers come from?">
+<div class="txt">
+<p>The best number is a <b>measured</b> one. Ask what tools the client has. From best to worst:</p>
+<ol>
+<li><b>The current storage array's own dashboard.</b> It shows peak IOPS, MB/s and latency for the last months.</li>
+<li><b>A collector tool.</b> <b>Live Optics</b> (free, works for any vendor) or <b>Nutanix Collector</b> runs for a few days and reports real IOPS, I/O size and read/write mix.</li>
+<li><b>The database's own report.</b> For Oracle that is the <b>AWR report</b>: look for physical reads and writes per second, and MB per second.</li>
+<li><b>The operating system.</b> <code>iostat</code> on Linux, Performance Monitor on Windows, vCenter performance charts on VMware.</li>
+<li><b>A rule of thumb</b>, only when nothing else exists. Say clearly that it is an assumption.</li>
+</ol>
+<p>Always take the <b>peak</b> (month-end, salary day), not the average. Then add headroom, usually 30%.</p>
+<div class="say">"Could you share a Live Optics run or an AWR report from a peak day? Then I can size on what the system really does, not on a guess."</div>
+<div class="you">Ask an OEM for a quote and their first question back is the workload profile. That is this step. Bring it before they ask.</div>
+<div class="ask" data-a="Peak. Storage must cope with the worst hour (month-end, salary day), then add about 30% headroom.">Do you size on average IOPS or peak IOPS?</div>
+</div></section>
+
+<section class="step" id="s-back" data-t="Front-end and back-end IOPS">
+<div class="vis"><div class="panel">
+<div class="row"><label>IOPS the application needs</label><input type="number" id="b-io" value="10000" step="1000"></div>
+<div class="row" style="margin:8px 0"><label>Reads</label><input type="number" id="b-rd" value="70" min="0" max="100" style="width:80px"><span>%</span></div>
+<div class="row" id="b-r"></div><div class="row" id="b-d" style="margin-top:8px"></div>
+<div class="outs"><div class="out"><small>Reads hitting the drives</small><div class="big" id="b-1"></div></div><div class="out prt"><small>Writes × penalty</small><div class="big" id="b-2"></div></div><div class="out spd"><small>Back-end IOPS</small><div class="big" id="b-3"></div></div><div class="out"><small>Drives needed for speed</small><div class="big" id="b-4"></div></div></div>
+<p id="b-t" class="sm" style="margin:0"></p></div></div>
+<div class="txt">
+<p><b>Front-end IOPS</b> is what the application asks for. <b>Back-end IOPS</b> is the work the drives really do.</p>
+<p>They differ because of protection. With RAID, one write from the application becomes several reads and writes on the drives. That multiplier is the <b>write penalty</b>. You will see why in the next lesson. For now, the numbers:</p>
+<p><span class="tg prt">RAID 10: ×2</span> <span class="tg prt">RAID 5: ×4</span> <span class="tg prt">RAID 6: ×6</span></p>
+<div class="key">Back-end IOPS = reads + (writes × penalty)</div>
+<p>Try the calculator with 15K disks, then switch to flash. With disks you needed a hundred drives <b>just for speed</b>. With flash a handful is enough, so today the drive count is decided by <b>capacity</b>, not IOPS.</p>
+<div class="ask" data-a="Reads 7,000. Writes 3,000 × 4 = 12,000. Back-end = 19,000 IOPS.">10,000 IOPS, 70% reads, RAID 5. What is the back-end IOPS?</div>
+</div></section>
+
+<section class="step" id="s-thr" data-t="Throughput, time and network">
+<div class="vis"><div class="panel">
+<div class="row"><label>Speed</label><input type="number" id="t-h" value="15" step="1"><span>TB per hour</span></div>
+<div class="outs"><div class="out spd"><small>GB per second</small><div class="big" id="t-1"></div></div><div class="out spd"><small>Network needed</small><div class="big" id="t-2"></div></div><div class="out"><small>25 GbE ports, fully used</small><div class="big" id="t-3"></div></div></div>
+<div class="row"><label>Data to move</label><input type="number" id="t-d" value="100" step="10"><span>TB</span></div>
+<div class="outs"><div class="out bak"><small>Time needed</small><div class="big" id="t-4"></div></div></div></div></div>
+<div class="txt">
+<p>Backup and restore are measured in <b>TB per hour</b>. Networks are sold in <b>Gbps</b>. You must be able to jump between them in your head.</p>
+<div class="key">1 TB per hour ≈ 280 MB/s ≈ 2.2 Gbps</div>
+<p>So multiply TB/hr by 2.2 to get the Gbps you need. Then check that <b>every part of the chain</b> can carry it: the source, the network, the backup servers and the target. The slowest part sets the speed.</p>
+<div class="you">Two real cases: <b>15 TB/hr</b> is 4.2 GB/s, about 33 Gbps. <b>25 TB/hr</b> is 6.9 GB/s, about 56 Gbps. Neither fits through a pair of 10 GbE ports.</div>
+<div class="say">"To restore 250 TB at 25 TB an hour takes 10 hours, and it needs about 56 Gbps end to end. Let me check the network and the backup servers can carry that, not only the storage."</div>
+<div class="ask" data-a="10 × 2.2 = about 22 Gbps.">A client wants 10 TB per hour. How many Gbps is that?</div>
+</div></section>
+
+<section class="step" id="s-spec" data-t="Read a spec line like an engineer">
+<div class="txt">
+<p>Here is a line like the ones in your RFPs. Each coloured part is something you can now explain.</p>
+<p class="spec" style="font-size:1.15rem">"The storage shall deliver <span class="spd">200,000 IOPS</span> at <span class="blk">8K block size</span> with <span class="fil">70:30 read/write</span> at <span class="rep">less than 1 ms latency</span>."</p>
+<ul>
+<li><span class="tg spd">200,000 IOPS</span> the count of operations per second, at peak.</li>
+<li><span class="tg blk">8K block</span> database-sized I/O. So throughput = 200,000 × 8 ÷ 1024 = about <b>1,560 MB/s</b>, or 12.5 Gbps.</li>
+<li><span class="tg fil">70:30</span> seven reads for every three writes. Writes cost more, so the mix changes what a box can do.</li>
+<li><span class="tg rep">under 1 ms</span> the box must reach that IOPS <b>while</b> staying under 1 ms. That means it cannot be near its cliff.</li>
+</ul>
+<div class="trap">A brochure says "1 million IOPS". Usually that is 4K, 100% read, with no latency limit. Against the line above, the same box may do a third of that. Always compare like with like.</div>
+<div class="say">"I won't commit a performance figure until the OEM's sizing tool confirms it for this block size, this mix and this latency." Many teams follow this rule. Now you know the reason behind it.</div>
+<div class="ask" data-a="Block size, read/write mix, and the latency at which it was measured.">A vendor says "our box does 500,000 IOPS". What three things do you ask?</div>
+</div></section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li><b>IOPS</b> counts, <b>throughput</b> weighs, <b>latency</b> times.</li>
+<li><b>Throughput = IOPS × I/O size.</b> No block size, no meaning.</li>
+<li>Workloads have a shape: size, random or sequential, read/write mix.</li>
+<li>Databases want IOPS and low latency. Backup, analytics and AI want throughput.</li>
+<li>Latency is a <b>hockey stick</b>. Size for 50 to 70% of the maximum.</li>
+<li><b>Back-end IOPS = reads + writes × penalty</b> (2, 4 or 6).</li>
+<li><b>1 TB/hr ≈ 2.2 Gbps.</b></li></ul>
+<div class="key">Teach it back: a client says "we just need 50,000 IOPS". Say out loud the three questions you would ask, and why.</div></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,fmt}=Course;
+const press=(sel,b)=>$$(sel).forEach(x=>x.setAttribute('aria-pressed',x===b));
+onShow('s-size',()=>{for(let i=0;i<256;i++){const e=el('i');e.style.cssText='width:calc(3.125% - 1px);height:9px;background:var(--spd);border-radius:1px;display:block';$('#sz1').append(e)}for(let i=0;i<16;i++){const e=el('i');e.style.cssText='flex:1;height:18px;background:var(--spd);border-radius:3px';$('#sz2').append(e)}});
+onShow('s-gold',()=>{let bs=8;const S=[4,8,16,64,256,1024],lab=k=>k>=1024?(k/1024)+' MB':k+' KB';
+  S.forEach(k=>$('#g-b').append(el('button',{class:'btn spd',type:'button','data-k':k,onclick:()=>{bs=k;f()}},lab(k))));
+  const f=()=>{const io=Math.round(10**+$('#g-s').value),mb=io*bs/1024;$('#g-io').textContent=fmt(io,0);$('#g-bs').textContent=lab(bs);$('#g-mb').textContent=mb>=1000?fmt(mb/1024,2)+' GB/s':fmt(mb,0)+' MB/s';
+    $$('#g-b .btn').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===bs));$('#g-t').textContent='That needs about '+fmt(mb*8/1000,1)+' Gbps of network.'};
+  $('#g-s').oninput=f;$$('[data-p]').forEach(b=>b.onclick=()=>{const [a,k]=b.dataset.p.split(',');$('#g-s').value=a;bs=+k;f()});f()});
+onShow('s-work',()=>{const W=[['Core banking database','8 KB','Random','70 : 30','IOPS + latency','Thousands of tiny reads and writes, each one waited for. Needs under 1 ms.'],
+  ['Virtual machines','4 to 64 KB','Mostly random','60 : 40','IOPS + latency','A mix of everything, because many different servers share the storage.'],
+  ['Virtual desktops','4 to 16 KB','Random','20 : 80','IOPS, write-heavy','Surprisingly write-heavy in normal use. Big bursts at login time in the morning.'],
+  ['Backup and restore','256 KB to 1 MB','Sequential','Write, then read','Throughput','A few very large streams. Measured in TB per hour.'],
+  ['Analytics / data lake','128 KB to 1 MB','Sequential reads','90 : 10','Throughput','Scans huge files from start to end.'],
+  ['AI training','Large files','Many parallel reads','95 : 5','Throughput','Many GPU servers read at once. Slow storage leaves expensive GPUs idle.']];
+  W.forEach((w,i)=>$('#w-b').append(el('button',{class:'btn spd',type:'button',onclick:e=>{press('#w-b .btn',e.currentTarget);[1,2,3,4].forEach(k=>$('#w-'+k).textContent=w[k]);$('#w-t').textContent=w[5]}},w[0])));$('#w-b .btn').click()});
+onShow('s-hock',()=>{const X=u=>50+u*4.3,Y=m=>260-Math.min(m,34)*7;let d='';for(let u=1;u<=98;u++)d+=(u===1?'M':'L')+X(u)+' '+Y(1/(1-u/100))+' ';$('#hk-p').setAttribute('d',d);
+  const f=()=>{const u=+$('#hk-s').value,m=1/(1-u/100);$('#hk-u').textContent=u;$('#hk-d').setAttribute('cx',X(u));$('#hk-d').setAttribute('cy',Y(m));$('#hk-l').textContent=fmt(.3*m,2)+' ms';$('#hk-x').textContent=fmt(m,1)+' times';$('#hk-d').setAttribute('fill',u>70?'#d7373d':'#27a060')};$('#hk-s').oninput=f;f()});
+onShow('s-back',()=>{let pen=4,dio=180,dn='15K disks';[['RAID 10',2],['RAID 5',4],['RAID 6',6]].forEach(r=>$('#b-r').append(el('button',{class:'btn prt',type:'button','data-v':r[1],onclick:()=>{pen=r[1];f()}},r[0])));
+  [['7.2K disks',80],['15K disks',180],['Flash drives',20000]].forEach(r=>$('#b-d').append(el('button',{class:'btn',type:'button','data-v':r[1],onclick:()=>{dio=r[1];dn=r[0];f()}},r[0])));
+  const f=()=>{const io=+$('#b-io').value||0,rd=Math.max(0,Math.min(100,+$('#b-rd').value||0))/100,r=io*rd,w=io*(1-rd)*pen;$('#b-1').textContent=fmt(r,0);$('#b-2').textContent=fmt(w,0);$('#b-3').textContent=fmt(r+w,0);$('#b-4').textContent=Math.max(1,Math.ceil((r+w)/dio));
+    $$('#b-r .btn').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===pen));$$('#b-d .btn').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===dio));
+    $('#b-t').textContent='Using '+dn+' at about '+fmt(dio,0)+' IOPS each. A modern array does this maths for you, but this is what happens inside.'};
+  $('#b-io').oninput=f;$('#b-rd').oninput=f;f()});
+onShow('s-thr',()=>{const f=()=>{const h=+$('#t-h').value||0,d=+$('#t-d').value||0,gb=h*1000/3600;$('#t-1').textContent=fmt(gb,1);$('#t-2').textContent=fmt(gb*8,0)+' Gbps';$('#t-3').textContent=Math.ceil(gb*8/25);$('#t-4').textContent=h?fmt(d/h,1)+' hours':'–'};$('#t-h').oninput=f;$('#t-d').oninput=f;f()});
+</script>
+</body></html>

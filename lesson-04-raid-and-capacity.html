@@ -1,0 +1,206 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 4</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.par{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.par button{width:84px;height:84px;border-radius:14px;border:3px solid var(--prt);background:color-mix(in srgb,var(--prt) 14%,var(--card));color:var(--ink);font:700 2rem Bahnschrift,sans-serif;cursor:pointer}
+.par button.p{border-color:var(--spd);background:color-mix(in srgb,var(--spd) 18%,var(--card))}
+.par button.x{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card));color:var(--bad)}
+.par span{font:700 1.6rem Bahnschrift,sans-serif;color:var(--mut)}
+.ec{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}.ec i{width:34px;height:44px;border-radius:7px;display:grid;place-items:center;font:700 .8rem Bahnschrift,sans-serif;font-style:normal;color:#fff;background:var(--prt)}.ec i.m{background:var(--spd);color:#1c2530}
+.wf .r{display:grid;grid-template-columns:170px 1fr 110px;gap:10px;align-items:center;margin:6px 0;font-size:.9rem}.wf .meter{margin:0}
+.wf .r b{text-align:right}
+</style></head>
+<body data-lesson="l4"><main>
+
+<section class="step" id="s-fail" data-t="Drives fail. Plan for it.">
+<div class="vis"><div class="panel"><div class="outs"><div class="out"><small>Drives in the data centre</small><div class="big">200</div></div><div class="out bad"><small>Fail each year (about 1%)</small><div class="big">2</div></div></div>
+<p style="margin:0">A drive failure is not an accident. It is a <b>normal event</b> that the storage must survive without anyone noticing.</p></div></div>
+<div class="txt">
+<p>This is the first part of the <b>"How safe?"</b> box. It covers one danger only: <b>a drive dies</b>.</p>
+<p>The answer is always the same idea. Store a little <b>extra information</b> next to the data, so that when a drive is lost, its contents can be worked out again from the others.</p>
+<p>There are two ways to keep that extra information:</p>
+<ul><li><span class="tg prt">Copies</span> keep the same data twice or three times. Simple and fast, but it costs a lot of space.</li><li><span class="tg prt">Parity</span> keeps a small calculated "check" value. It costs much less space, but more work.</li></ul>
+<div class="key">RAID and erasure coding protect against a failed drive. Nothing more. They are not backup.</div>
+</div></section>
+
+<section class="step" id="s-par" data-t="The parity trick, in 30 seconds">
+<div class="vis"><div class="panel"><p class="ctr" style="margin:0"><b>Click any number to "lose" that drive.</b></p>
+<div class="par" id="pr"></div><p class="ctr" id="pr-t" style="font-weight:600;margin:0;min-height:3.2em"></p></div></div>
+<div class="txt">
+<p>Three drives hold the numbers 3, 5 and 2. A fourth drive holds their <b>sum</b>, 10. That sum is the <b>parity</b>.</p>
+<p>Lose any one drive and you can work out what it held: 10 − 5 − 2 = 3. You bought four drives and you can use three. You lost the space of <b>one</b> drive and you can survive <b>one</b> failure.</p>
+<p>Real RAID uses a calculation called XOR instead of a sum, but the idea is exactly this.</p>
+<div class="pic">Three friends each tell you their age, and you write down the total. Later one friend is missing. Total minus the other two gives the missing age.</div>
+<div class="key">Parity = one extra value that lets you rebuild any one missing piece.</div>
+<div class="ask" data-a="No. With one parity value you can solve for only one unknown. Two missing drives means two unknowns. That needs a second, different parity value: that is RAID 6.">With one parity drive, can you survive two failed drives?</div>
+</div></section>
+
+<section class="step" id="s-lab" data-t="RAID lab: break some drives">
+<div class="vis"><div class="stage" id="rl" style="height:470px"><div class="acts" id="rl-b"></div><div class="cap" id="rl-cap"></div></div></div>
+<div class="txt">
+<p>Six drives of 4 TB each: 24 TB raw. Choose a RAID level, then <b>click drives to fail them</b>. Click again to repair.</p>
+<div class="outs"><div class="out prt"><small>Usable space</small><div class="big" id="rl-u"></div></div><div class="out"><small>Failures it survives</small><div class="big" id="rl-s"></div></div><div class="out spd"><small>Write penalty</small><div class="big" id="rl-p"></div></div></div>
+<p id="rl-d"></p>
+<p class="sm mut"><b>D</b> is data. <b style="color:var(--spd)">P</b> and <b style="color:var(--rep)">Q</b> are parity. In RAID 10, the same letter on two drives is a mirrored pair.</p>
+<div class="ask" data-a="RAID 10 survives two failures only if they are in different mirrored pairs. If both drives of one pair fail, the data is lost. RAID 6 survives any two.">Try it: can RAID 10 always survive two failed drives?</div>
+</div></section>
+
+<section class="step wide" id="s-tab" data-t="The RAID levels side by side">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb">
+<tr><th>Level</th><th>How it works</th><th>Usable space</th><th>Survives</th><th>Write penalty</th><th>Where it is used</th></tr>
+<tr><td><b>RAID 0</b></td><td>Stripes data over all drives. No protection.</td><td>All drives</td><td>Nothing</td><td>×1</td><td>Never for real data</td></tr>
+<tr><td><b>RAID 1</b></td><td>Two drives hold the same data (a mirror).</td><td>Half</td><td>1 drive</td><td>×2</td><td>Server boot drives</td></tr>
+<tr><td><b>RAID 10</b></td><td>Many mirrored pairs, striped together.</td><td>Half</td><td>1 per pair</td><td>×2</td><td>Write-heavy databases on disk arrays</td></tr>
+<tr><td><b>RAID 5</b></td><td>Data plus one parity, spread over all drives.</td><td>Drives − 1</td><td>1 drive</td><td>×4</td><td>Small groups of flash or small disks</td></tr>
+<tr><td><b>RAID 6</b></td><td>Data plus two parities.</td><td>Drives − 2</td><td>2 drives</td><td>×6</td><td>Large drives. The safe default today.</td></tr></table></div>
+<div class="key">RAID 5: lose one drive of space, survive one. RAID 6: lose two, survive two. RAID 10: lose half, fastest writes.</div>
+<p>On a modern all-flash array you usually do <b>not</b> choose the level. Each vendor has its own built-in scheme (Pure calls it RAID-HA, NetApp calls it RAID-DP or RAID-TEC), almost always at least double parity. You ask the vendor's sizing tool for the usable number. The logic underneath is what you just learnt.</p>
+<div class="say">"With large drives I would not accept single parity. A rebuild takes many hours, and a second failure during that window loses data. Double parity is the minimum."</div></div>
+</section>
+
+<section class="step" id="s-pen" data-t="Why one write becomes four">
+<div class="vis"><div class="panel"><p style="margin-top:0"><b>One small write on RAID 5:</b></p>
+<div class="flow col" style="align-items:stretch"><div class="bx">1. Read the old data</div><div class="bx spd">2. Read the old parity</div><div class="bx prt">3. Write the new data</div><div class="bx spd">4. Write the new parity</div></div>
+<p class="sm mut" style="margin:10px 0 0">RAID 6 has two parities to read and two to write: 6 operations. RAID 10 just writes the data twice: 2 operations.</p></div></div>
+<div class="txt">
+<p>In the last lesson you used the <b>write penalty</b> as a number. Here is where it comes from.</p>
+<p>When one block changes, the parity for that row is now wrong. To fix it, the array must read the old data and the old parity, work out the new parity, then write both. <b>One write from the application became four operations on the drives.</b></p>
+<p>Reads have no penalty. So the more a workload writes, the more RAID 5 and 6 cost.</p>
+<div class="pic">Changing one friend's age means you also have to cross out and rewrite the total. Two things to change instead of one, and you had to look at the old values first.</div>
+<div class="key">Write penalty: RAID 10 = 2, RAID 5 = 4, RAID 6 = 6.</div>
+<p class="mut">All-flash arrays soften this. They collect writes in fast memory and write full rows at once, so the penalty is mostly hidden. On disk arrays it was a major sizing factor.</p>
+<div class="ask" data-a="Read old data, read old parity, write new data, write new parity. Four drive operations for one application write.">Why is the RAID 5 write penalty 4?</div>
+</div></section>
+
+<section class="step" id="s-reb" data-t="Rebuilds, spares, and the danger window">
+<div class="txt">
+<p>When a drive fails, the array is still working but it is <b>degraded</b>: one more failure in the wrong place could lose data. It must <b>rebuild</b> the lost drive's contents onto spare space as fast as it can.</p>
+<ul>
+<li>A <b>hot spare</b> is an empty drive waiting for this moment. Modern arrays use <b>distributed spare</b> space instead: a little empty room on every drive, so all drives help rebuild and it goes much faster.</li>
+<li>Rebuild time grows with drive size. A 2 TB drive: a few hours. A 20 TB disk: <b>a day or more</b>.</li>
+<li>During the rebuild every drive works hard, which is exactly when a second one tends to fail.</li>
+</ul>
+<div class="key">Bigger drives, longer rebuild, bigger danger window. That is why large drives need double parity.</div>
+<div class="nx">A real cluster failure shows this exact lesson. One node was already out, so the cluster had no protection left. Then a second failure hit, and RF2 survives only one. Fix the first failure fast: the time you run degraded is the time you are at risk.</div>
+<div class="say">"How quickly does the system get back to full protection after a drive fails?" That is a better question than "which RAID level".</div>
+<div class="ask" data-a="The time the array runs degraded while it rebuilds. A second failure in that time can lose data. Large drives rebuild slowly, so the window is long.">What is the "danger window" after a drive fails?</div>
+</div></section>
+
+<section class="step" id="s-ec" data-t="Erasure coding: parity for big, scale-out systems">
+<div class="vis"><div class="panel">
+<div class="row"><label style="min-width:130px">Data pieces (k): <span id="ec-kv"></span></label><input type="range" id="ec-k" min="2" max="16" value="8" class="prt" style="flex:1"></div>
+<div class="row"><label style="min-width:130px">Parity pieces (m): <span id="ec-mv"></span></label><input type="range" id="ec-m" min="1" max="4" value="2" class="prt" style="flex:1"></div>
+<div class="ec" id="ec-v"></div>
+<div class="outs"><div class="out prt"><small>Usable share of raw</small><div class="big" id="ec-e"></div></div><div class="out"><small>Failures it survives</small><div class="big" id="ec-f"></div></div><div class="out spd"><small>Raw needed for 1,000 TB usable</small><div class="big" id="ec-r"></div></div></div>
+</div></div>
+<div class="txt">
+<p><b>Erasure coding (EC)</b> is the same parity idea, made general. Data is cut into <b>k</b> pieces, <b>m</b> extra parity pieces are calculated, and all k + m pieces are spread over different drives or <b>different nodes</b>.</p>
+<p>You write it as <b>k + m</b>. For example <b>8 + 2</b>: any 2 pieces can be lost.</p>
+<div class="key">Usable share = k ÷ (k + m). It survives m failures.</div>
+<p>Move the sliders. More data pieces means better efficiency, but you need more nodes and each rebuild touches more of them.</p>
+<p>Scale-out systems use EC because they spread data across <b>nodes</b>, not just drives: object stores, FlashBlade, NetApp StorageGRID, Ceph, and Nutanix for colder data.</p>
+<div class="you">"1.5 PB usable after erasure coding" was a line in a real object storage RFP. With 8 + 2 that means 1.5 ÷ 0.8 = about <b>1.9 PB raw</b>, before any system reserve.</div>
+<div class="ask" data-a="4 ÷ (4 + 2) = 67% usable. It survives 2 failures.">Erasure coding 4 + 2: what share is usable, and how many failures does it survive?</div>
+</div></section>
+
+<section class="step wide" id="s-cop" data-t="Copies or parity?">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb">
+<tr><th></th><th>Full copies (replication factor)</th><th>Parity (RAID 6 / erasure coding)</th></tr>
+<tr><td><b>How</b></td><td>Keep 2 or 3 complete copies on different nodes</td><td>Keep data once, plus small parity pieces</td></tr>
+<tr><td><b>Usable share</b></td><td>2 copies: <b>50%</b>. 3 copies: <b>33%</b>.</td><td>8 + 2: <b>80%</b>. 4 + 2: <b>67%</b>.</td></tr>
+<tr><td><b>Speed</b></td><td>Fast. A write is just two writes. A rebuild is just a copy.</td><td>More CPU work on writes and rebuilds.</td></tr>
+<tr><td><b>Best for</b></td><td>Busy virtual machines, small clusters</td><td>Large capacity, colder data, objects, backups</td></tr></table></div>
+<div class="nx">This is RF2 and RF3. Nutanix keeps full copies because it is fast and simple for running VMs, and it pays with space: RF2 gives you half of the raw capacity. For data that has gone cold, Nutanix can switch to erasure coding (EC-X) to win space back.</div>
+<div class="key">Copies buy speed with space. Parity buys space with work.</div>
+<div class="say">"A storage array with double parity gives roughly 75 to 85% of raw as usable. HCI with two copies gives about 50%. So compare usable capacity, never raw."</div>
+<div class="ask" data-a="About half: 50 TB, before other overheads. Two full copies of everything.">A Nutanix cluster with RF2 has 100 TB raw. Roughly how much is usable?</div></div>
+</section>
+
+<section class="step" id="s-wf" data-t="Raw, usable, effective: the capacity waterfall">
+<div class="vis"><div class="panel wf">
+<div class="row"><label>Drives</label><input type="number" id="wf-n" value="24" style="width:80px"><label>each</label><input type="number" id="wf-s" value="7.68" step="0.01" style="width:90px"><span>TB</span></div>
+<div class="row" id="wf-r" style="margin:8px 0"></div>
+<div class="row"><label>System reserve and spare</label><input type="number" id="wf-v" value="10" style="width:70px"><span>%</span><label style="margin-left:8px">Data reduction</label><input type="number" id="wf-d" value="3" step="0.5" style="width:70px"><span>: 1</span></div>
+<div id="wf-o" style="margin-top:12px"></div></div></div>
+<div class="txt">
+<p>Three words that vendors use loosely and you must use exactly:</p>
+<ul><li><b>Raw</b>: every drive added up. What you <b>buy</b>.</li><li><b>Usable</b>: what is left after protection, spares and system reserve. What you can <b>really write</b>.</li><li><b>Effective</b>: usable multiplied by data reduction (compression and deduplication). What you <b>hope</b> to store.</li></ul>
+<p>Change the inputs and watch each bar. Look how far apart raw and usable are, and how big "effective" looks.</p>
+<div class="key">Size on usable. Treat effective as a bonus, unless the vendor guarantees the ratio in writing.</div>
+<div class="you">A real case. A quote said 100 TiB, but that was <b>effective</b>. After RAID only 45 TiB was <b>usable</b>, and 91 was needed. It was caught by reading the line carefully. Now you know the theory behind it.</div>
+<div class="ask" data-a="Raw is all drives added up. Usable is after RAID, spares and reserve. Effective is usable times the data reduction ratio, which is an estimate.">Raw, usable, effective: define each in one line.</div>
+</div></section>
+
+<section class="step wide" id="s-dr" data-t="Data reduction: what shrinks and what does not">
+<div class="txt" style="max-width:none">
+<div class="grid"><div class="card"><b>Thin provisioning</b><br>Promise a server 1 TB, but only use real space as it writes. Not really reduction, but it often gets counted.</div>
+<div class="card"><b>Compression</b><br>Rewrite data in a shorter form, like a zip file. Works well on text and databases.</div>
+<div class="card"><b>Deduplication</b><br>Store identical blocks only once. Works well when many things look alike: 200 Windows VMs, daily backups.</div></div>
+<div class="wrap"><table class="tb"><tr><th>Data</th><th>Typical reduction</th><th>Why</th></tr>
+<tr><td>Virtual desktops</td><td>5:1 to 10:1</td><td>Hundreds of near-identical machines</td></tr>
+<tr><td>Virtual servers</td><td>2:1 to 4:1</td><td>Shared operating system blocks, compressible files</td></tr>
+<tr><td>Databases</td><td>2:1 to 3:1</td><td>Compression mostly. Little to deduplicate.</td></tr>
+<tr><td><b>Encrypted</b> databases</td><td><b>about 1:1</b></td><td>Encrypted data looks random. Nothing to find.</td></tr>
+<tr><td>Images, video, scanned documents</td><td><b>about 1:1</b></td><td>Already compressed</td></tr>
+<tr><td>Data from backup software</td><td><b>about 1:1</b></td><td>The backup software already deduplicated and compressed it</td></tr></table></div>
+<div class="trap">Never count data reduction twice. If Commvault or Veeam has already shrunk the backups, the storage under it will get close to 1:1. And a bank that encrypts its database at the application level gets almost nothing from the array.</div>
+<div class="say">"What data reduction ratio is this capacity based on, and is that ratio guaranteed for our type of data?"</div>
+<div class="ask" data-a="Encrypted data, already-compressed data (images, video, scans) and data that backup software has already reduced. Expect about 1:1.">Name two kinds of data that will not reduce.</div></div>
+</section>
+
+<section class="step" id="s-sum" data-t="Three sums. Do them on paper first.">
+<div class="txt">
+<div class="you"><b>A real one.</b> Six SSDs of 3.2 TB. The bank needed 8.55 TB. RAID 6: (6 − 2) × 3.2 = <b>12.8 TB</b>. RAID 5: (6 − 1) × 3.2 = <b>16 TB</b>. Both are enough, and RAID 6 is safer. So RAID 6 was chosen.</div>
+<div class="ask" data-a="(24 − 2) × 7.68 = 168.96 TB usable. In TiB: 168.96 × 0.909 = about 153.6 TiB. Then take off the system reserve.">Sum 1. 24 drives of 7.68 TB in one RAID 6 group. Usable in TB? And in TiB?</div>
+<div class="ask" data-a="Usable share of 8 + 2 is 80%. 1.5 ÷ 0.8 = 1.875 PB raw. Add system reserve on top, so about 1.9 to 2 PB.">Sum 2. An object store uses 8 + 2 erasure coding. The bank needs 1.5 PB usable. How much raw?</div>
+<div class="ask" data-a="RF2 keeps two copies, so 80 × 2 = 160 TB raw at least. Add room for one node to fail and for overheads, so you would aim near 200 TB raw and confirm in Nutanix Sizer.">Sum 3. A Nutanix cluster on RF2 must give 80 TB usable. How much raw, roughly?</div>
+<p class="mut">More sums like these, with fresh numbers every time, are in the <a href="lab.html">Sizing lab</a>.</p>
+</div></section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li>Drives fail all the time. Protection = <b>copies</b> or <b>parity</b>.</li>
+<li>Parity is a check value that rebuilds one missing piece.</li>
+<li><b>RAID 5</b>: −1 drive, survive 1. <b>RAID 6</b>: −2 drives, survive 2. <b>RAID 10</b>: half, fast writes.</li>
+<li>Write penalty: <b>2, 4, 6</b>.</li>
+<li>Big drives rebuild slowly, so use double parity.</li>
+<li><b>Erasure coding k + m</b>: usable = k ÷ (k + m).</li>
+<li><b>Raw → usable → effective.</b> Size on usable.</li>
+<li>Encrypted, compressed and backup data do not reduce.</li></ul>
+<div class="key">Teach it back: a quote says "200 TB effective at 4:1". Say out loud what you would ask the vendor, and what the usable capacity really is.</div></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,fmt,scene3d}=Course;
+onShow('s-par',()=>{const V=[3,5,2,10],box=$('#pr'),t=$('#pr-t');let lost=-1;
+  const draw=()=>{box.innerHTML='';V.forEach((v,i)=>{if(i===3)box.append(el('span',null,'='));else if(i>0)box.append(el('span',null,'+'));
+    box.append(el('button',{type:'button',class:(i===3?'p ':'')+(i===lost?'x':''),onclick:()=>{lost=lost===i?-1:i;draw()}},i===lost?'?':v))});
+    t.innerHTML=lost<0?'Three data drives and one parity drive (yellow).':lost===3?'The parity drive is lost. Just add again: 3 + 5 + 2 = <b>10</b>. Rebuilt.':'Drive lost. Work it out: 10 − '+V.filter((_,i)=>i!==lost&&i!==3).join(' − ')+' = <b>'+V[lost]+'</b>. Rebuilt.'};draw()});
+onShow('s-lab',()=>{const VI='#7a58e8',V2='#a58bff',V3='#5a3fc0',YE='#ffc83d',PK='#e85a9c',GY='#5f778b';
+  const R={'RAID 0':{u:24,s:'0',p:'×1',d:'Data is simply spread over all drives. Fast and uses all the space, but one failed drive destroys everything.'},
+    'RAID 10':{u:12,s:'1 per pair',p:'×2',d:'Three mirrored pairs. Every block is written twice. Half the space is lost, but writes are quick and rebuilds are a simple copy.'},
+    'RAID 5':{u:20,s:'1',p:'×4',d:'One parity block in every row, and it moves from drive to drive so no single drive is "the parity drive".'},
+    'RAID 6':{u:16,s:'2',p:'×6',d:'Two different parity blocks in every row. Any two drives can fail.'}};
+  let lvl='RAID 5',dead=new Set(),disks=[];const sc=scene3d($('#rl'),{rx:-22,ry:-28,W:760,H:520,onPick:k=>{if(k==null)return;const i=+k;dead.has(i)?dead.delete(i):dead.add(i);state()}});
+  const kind=(i,s)=>lvl==='RAID 0'?'D':lvl==='RAID 10'?'ABC'[i>>1]:lvl==='RAID 5'?(i===(5-s)%6?'P':'D'):(i===(5-s)%6?'P':i===(4-s+6)%6?'Q':'D');
+  const col=k=>k==='P'?YE:k==='Q'?PK:k==='A'?VI:k==='B'?V2:k==='C'?V3:VI;
+  function build(){sc.clear();disks=[];sc.cub({w:700,h:10,d:130,y:128,c:'#33434f'});
+    for(let i=0;i<6;i++){const g=[];for(let s=0;s<4;s++){const k=kind(i,s);g.push(sc.cub({w:84,h:54,d:84,x:-275+i*110,y:-88+s*58,c:col(k),p:String(i),cls:k==='P'?'dk':'',txt:{front:k,top:s===0?'Drive '+(i+1):''}}))}disks.push(g)}
+    $('#rl-u').textContent=R[lvl].u+' TB';$('#rl-s').textContent=R[lvl].s;$('#rl-p').textContent=R[lvl].p;$('#rl-d').textContent=R[lvl].d;
+    $$('#rl-b .btn').forEach(b=>b.setAttribute('aria-pressed',b.textContent===lvl));state()}
+  function state(){disks.forEach((g,i)=>g.forEach(c=>c.classList.toggle('dead',dead.has(i))));const n=dead.size;
+    const lost=lvl==='RAID 0'?n>0:lvl==='RAID 5'?n>1:lvl==='RAID 6'?n>2:[0,2,4].some(a=>dead.has(a)&&dead.has(a+1));
+    $('#rl-cap').innerHTML=n===0?'All six drives healthy. Click a drive to fail it.':lost?'<b style="color:#ff8a8a">DATA LOST.</b> '+n+' drive'+(n>1?'s':'')+' failed and '+lvl+' cannot rebuild that.':'<b style="color:#7be0a0">Data is safe.</b> '+n+' drive'+(n>1?'s':'')+' failed. The array is degraded and is rebuilding.'}
+  Object.keys(R).forEach(k=>$('#rl-b').append(el('button',{class:'btn',type:'button',onclick:()=>{lvl=k;dead.clear();build()}},k)));build()});
+onShow('s-ec',()=>{const f=()=>{const k=+$('#ec-k').value,m=+$('#ec-m').value;$('#ec-kv').textContent=k;$('#ec-mv').textContent=m;const v=$('#ec-v');v.innerHTML='';for(let i=0;i<k;i++)v.append(el('i',null,'D'));for(let i=0;i<m;i++)v.append(el('i',{class:'m'},'P'));
+  $('#ec-e').textContent=fmt(100*k/(k+m),0)+'%';$('#ec-f').textContent=m;$('#ec-r').textContent=fmt(1000*(k+m)/k,0)+' TB'};$('#ec-k').oninput=f;$('#ec-m').oninput=f;f()});
+onShow('s-wf',()=>{let r='RAID 6';['RAID 5','RAID 6','RAID 10'].forEach(k=>$('#wf-r').append(el('button',{class:'btn prt',type:'button',onclick:()=>{r=k;f()}},k)));
+  const f=()=>{const n=+$('#wf-n').value||0,s=+$('#wf-s').value||0,v=(+$('#wf-v').value||0)/100,d=+$('#wf-d').value||1,raw=n*s,ar=r==='RAID 5'?(n-1)*s:r==='RAID 6'?(n-2)*s:n/2*s,us=Math.max(0,ar*(1-v)),ef=us*d,mx=Math.max(raw,ef,1);
+    $$('#wf-r .btn').forEach(b=>b.setAttribute('aria-pressed',b.textContent===r));
+    $('#wf-o').innerHTML=[['Raw',raw,'var(--mut)',' TB'],['After '+r,ar,'var(--prt)',' TB'],['Usable (after reserve)',us,'var(--obj)',' TB'],['Usable in TiB',us*.9095,'var(--obj)',' TiB'],['Effective at '+d+':1',ef,'var(--spd)',' TB']]
+      .map(x=>'<div class="r"><span>'+x[0]+'</span><div class="meter"><i style="width:'+(100*x[1]/mx)+'%;--c:'+x[2]+'"></i></div><b>'+fmt(x[1],1)+x[3]+'</b></div>').join('')+'<p class="sm mut" style="margin:8px 0 0">Usable is '+fmt(100*us/(raw||1),0)+'% of raw. Effective is an estimate.</p>'};
+  ['wf-n','wf-s','wf-v','wf-d'].forEach(i=>$('#'+i).oninput=f);f()});
+</script>
+</body></html>

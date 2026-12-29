@@ -1,0 +1,152 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 5</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.lk{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.lk i{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font:600 .78rem Bahnschrift,sans-serif;font-style:normal;background:var(--line);color:var(--mut)}
+.lk i.u{background:var(--blk);color:#fff}
+.tree{font:600 .95rem/1.9 Consolas,monospace}.tree span{color:var(--fil)}.tree em{font-style:normal;color:var(--mut);font-weight:400;font-size:.8rem}
+.ob{border:2px solid var(--obj);border-radius:12px;padding:9px 12px;margin:8px 0;background:color-mix(in srgb,var(--obj) 9%,var(--card))}
+.ob b{font-family:Consolas,monospace}.ob small{display:block;color:var(--mut)}
+.gm{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.gm .w{padding:8px 0;border-top:1px solid var(--line)}.gm .c{border-top:1px solid var(--line);padding:8px 0;display:flex;gap:6px}
+.gm .btn{padding:5px 12px}.gm .ok{background:var(--obj)!important;border-color:var(--obj)!important;color:#fff!important}.gm .no{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
+.gm .why{grid-column:1/-1;font-size:.88rem;color:var(--mut);margin:-4px 0 6px}
+.lay{display:flex;flex-direction:column;gap:6px}.lay div{border-radius:10px;padding:12px;text-align:center;font-weight:700;color:#fff}
+</style></head>
+<body data-lesson="l5"><main>
+
+<section class="step" id="s-ex" data-t="The same data, seen three ways">
+<div class="vis"><div class="panel"><div class="row" id="ex-b" style="margin-bottom:12px"><button class="btn blk" data-v="b" aria-pressed="true">Block view</button><button class="btn fil" data-v="f">File view</button><button class="btn obj" data-v="o">Object view</button></div>
+<div id="ex-v"></div><p id="ex-t" style="margin:12px 0 0;font-weight:600"></p></div></div>
+<div class="txt">
+<p>This is the <b>"How do I reach it?"</b> box of the map. On Day 1 you hung three pictures on three colours. Today you make them solid.</p>
+<p>A bank keeps three documents: a loan statement, a salary sheet and a cheque scan. Switch between the three views and see <b>what the storage system itself can see</b> in each case.</p>
+<div class="key">Block: the storage sees only numbers.<br>File: the storage sees folders and names.<br>Object: the storage sees items with labels.</div>
+<div class="ask" data-a="Block = numbered lockers. File = shared filing cabinet. Object = valet parking ticket.">From Day 1: what were the three pictures?</div>
+</div></section>
+
+<section class="step" id="s-blk" data-t="Block: a raw disk over the network">
+<div class="vis"><div class="panel"><div class="flow col"><div class="bx">Server<small>its own file system (NTFS, ext4, VMFS, ASM) decides what goes where</small></div><div class="ar">↕ FC · iSCSI · NVMe</div><div class="bx blk" style="min-width:240px">Volume / LUN<small>just numbered blocks: 0, 1, 2, 3 ...</small></div><div class="bx blk" style="min-width:240px">Storage array</div></div></div></div>
+<div class="txt">
+<p>The array cuts a slice of its space and hands it to a server. That slice is a <b>volume</b>, also called a <b>LUN</b>. To the server it looks exactly like a local disk.</p>
+<ul><li>The <b>server</b> formats it with its own file system. The array has no idea what is inside.</li>
+<li>One LUN belongs to <b>one server</b>, or to a cluster that knows how to share (VMware, Oracle RAC).</li>
+<li>It has the <b>lowest latency</b> of the three, because there is nothing in between.</li></ul>
+<p><b>Use it for:</b> databases, virtual machine disks, anything that wants a disk of its own.</p>
+<p><b>Reached with:</b> Fibre Channel, iSCSI or NVMe (next lesson).</p>
+<div class="pic">You rent a locker room with numbered lockers. What you put in locker 17, and your list of what is where, is your business. The owner only knows "locker 17 is in use".</div>
+<div class="say">"For the database we will give the servers block volumes over Fibre Channel. That is the lowest-latency path."</div>
+<div class="ask" data-a="The server. With block storage the array only sees numbered blocks; the server puts its own file system on top.">With block storage, who owns the file system: the server or the storage?</div>
+</div></section>
+
+<section class="step" id="s-fil" data-t="File: a shared folder over the network">
+<div class="vis"><div class="panel"><div class="flow"><div class="bx">User A</div><div class="bx">User B</div><div class="bx">App server</div></div><div class="ctr ar">↕ NFS · SMB</div><div class="flow col"><div class="bx fil" style="min-width:260px">File storage (NAS)<small>owns the file system, the folders, the permissions and the locks</small></div></div></div></div>
+<div class="txt">
+<p>Here the <b>storage owns the file system</b>. It keeps the folders, the file names and who is allowed to open what. Clients connect to a <b>share</b> and see a normal folder tree.</p>
+<ul><li><b>Many</b> users and servers open the same files at the same time. The storage handles the locking.</li>
+<li>Files can be <b>changed in place</b>: open, edit one line, save.</li>
+<li>Two languages: <b>SMB</b> for Windows, <b>NFS</b> for Linux and UNIX.</li></ul>
+<p><b>Use it for:</b> department folders, user home drives, shared application data, and also VMware or Oracle over NFS.</p>
+<p><b>Its limit:</b> a folder tree with billions of files gets slow to walk through. Scale-out NAS and object storage exist because of that.</p>
+<div class="pic">A shared filing cabinet in the office. Everyone knows the drawer and the folder name. The office manager holds the keys and makes sure two people don't edit the same page at once.</div>
+<div class="you">A file storage proposal of 1.5 PiB per site is this: one big shared file system, served to many users.</div>
+<div class="ask" data-a="SMB for Windows clients. NFS for Linux and UNIX clients.">Which file protocol for Windows, and which for Linux?</div>
+</div></section>
+
+<section class="step" id="s-obj" data-t="Object: items with a ticket and a label">
+<div class="vis"><div class="panel"><div class="flow col"><div class="bx">Application<small>backup software, data lake, a banking app</small></div><div class="ar">↕ S3 over HTTPS: PUT · GET · DELETE</div><div class="bx obj" style="min-width:260px">Bucket<small>a flat pool of objects. No folders.</small></div></div>
+<div class="ob"><b>kyc/2026/cust-88213.pdf</b><small>data + labels: customer = 88213 · type = KYC · locked until 2036 · version 2</small></div></div></div>
+<div class="txt">
+<p>Object storage has no disks to mount and no folders. An application speaks to it over the web, with simple commands: <b>PUT</b> this object, <b>GET</b> that one.</p>
+<p>An <b>object</b> is three things together: the <b>data</b>, a unique <b>key</b> (its name), and <b>metadata</b> (labels that describe it). Objects live in a <b>bucket</b>.</p>
+<ul><li><b>Scale:</b> billions of objects, petabytes, by just adding nodes.</li>
+<li><b>No edit in place.</b> To change an object you upload a new version.</li>
+<li><b>Built-in rules:</b> keep versions, lock an object until a date (<b>Object Lock</b>), move old objects to cheaper storage.</li>
+<li>The language is <b>S3</b>. Amazon invented it, but today almost every object store speaks it, on-premises too.</li></ul>
+<p><b>Use it for:</b> backup targets, archives, data lakes, document and image stores.<br><b>Not for:</b> live databases or VM disks.</p>
+<div class="pic">Valet parking. You hand over the car and get a ticket. You never ask which floor it is on. To get it back, you show the ticket.</div>
+<div class="ask" data-a="Data, a unique key (its name), and metadata (labels).">An object is made of which three parts?</div>
+</div></section>
+
+<section class="step wide" id="s-tab" data-t="Side by side">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb">
+<tr><th></th><th><span class="tg blk">Block</span></th><th><span class="tg fil">File</span></th><th><span class="tg obj">Object</span></th></tr>
+<tr><td><b>You get</b></td><td>A raw disk (volume / LUN)</td><td>A shared folder (share / export)</td><td>A bucket reached by API</td></tr>
+<tr><td><b>Address</b></td><td>Block number</td><td>Path: \\server\share\file</td><td>Bucket + key</td></tr>
+<tr><td><b>Language</b></td><td>FC, iSCSI, NVMe</td><td>NFS, SMB</td><td>S3 (HTTPS)</td></tr>
+<tr><td><b>File system lives on</b></td><td>The server</td><td>The storage</td><td>None. Flat.</td></tr>
+<tr><td><b>Change in place?</b></td><td>Yes</td><td>Yes</td><td>No, write a new version</td></tr>
+<tr><td><b>Shared by many?</b></td><td>No (one server or cluster)</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><b>Latency</b></td><td>Lowest</td><td>Low</td><td>Higher</td></tr>
+<tr><td><b>Scale</b></td><td>Up to hundreds of TB per volume</td><td>Up to petabytes</td><td>Practically no limit</td></tr>
+<tr><td><b>Typical use</b></td><td>Databases, VMs</td><td>Shared folders, home drives</td><td>Backup, archive, data lake</td></tr></table></div>
+<div class="key">Need a disk? Block. Need a shared folder? File. Need to keep huge amounts cheaply and safely? Object.</div>
+<div class="say">"What kind of application will use this storage, and how does it connect: as a disk, as a shared folder, or through an API?" That one question picks the type.</div></div>
+</section>
+
+<section class="step wide" id="s-game" data-t="Game: block, file or object?">
+<div class="txt" style="max-width:none"><p>Ten real bank workloads. Decide first, then click. <b>Score: <span id="gm-s">0</span> of 10.</b></p>
+<div class="panel gm" id="gm"></div></div>
+</section>
+
+<section class="step" id="s-lay" data-t="They are layers, not rivals">
+<div class="vis"><div class="panel lay"><div style="background:var(--obj)">Object store: buckets and keys</div><div style="background:var(--fil)">File system: folders and names</div><div style="background:var(--blk)">Blocks: numbered slots</div><div style="background:#5b6777">Drives: flash, disk</div></div></div>
+<div class="txt">
+<p>Underneath, everything is blocks on drives. A file system is software that turns blocks into named files. An object store is software that turns files or blocks into labelled objects.</p>
+<p>So the three types are not three kinds of hardware. They are three <b>faces</b> that software puts on the same drives. That is why one product can offer more than one:</p>
+<ul><li><b>Pure FlashArray:</b> block first, file as well.</li><li><b>Pure FlashBlade:</b> file and object.</li><li><b>NetApp ONTAP:</b> block, file and object from one system ("unified").</li><li><b>Nutanix:</b> block for its VMs, plus Files (file) and Objects (object) as add-ons.</li></ul>
+<div class="key">Block is the ground floor. File is built on block. Object is built on top.</div>
+<div class="ask" data-a="FlashArray: block (and file). FlashBlade: file and object. FlashBlade does not do block.">Which types does Pure FlashArray serve, and which does FlashBlade serve?</div>
+</div></section>
+
+<section class="step wide" id="s-words" data-t="Words that sound alike">
+<div class="txt" style="max-width:none"><p>Half of storage confusion is vocabulary. Click each meaning to check yourself.</p>
+<div class="wrap"><table class="tb"><tr><th>Word</th><th>Type</th><th>Meaning (click to reveal)</th></tr>
+<tr><td><b>Volume</b></td><td><span class="tg blk">Block</span></td><td class="hidecell">A slice of storage given to a server as a disk. (On NetApp, a volume can also hold files.)</td></tr>
+<tr><td><b>LUN</b></td><td><span class="tg blk">Block</span></td><td class="hidecell">Logical unit number. The same idea as a volume: the "disk" a server sees over FC or iSCSI.</td></tr>
+<tr><td><b>Datastore</b></td><td><span class="tg blk">Block</span> or <span class="tg fil">file</span></td><td class="hidecell">VMware's word for the place where it keeps VM disks. It sits on a LUN or on an NFS share.</td></tr>
+<tr><td><b>Share</b></td><td><span class="tg fil">File</span></td><td class="hidecell">A folder offered over SMB to Windows users.</td></tr>
+<tr><td><b>Export</b></td><td><span class="tg fil">File</span></td><td class="hidecell">A folder offered over NFS to Linux servers. The same idea as a share.</td></tr>
+<tr><td><b>Bucket</b></td><td><span class="tg obj">Object</span></td><td class="hidecell">A container of objects. Like a top-level drawer with no folders inside.</td></tr>
+<tr><td><b>Key</b></td><td><span class="tg obj">Object</span></td><td class="hidecell">The unique name of an object in a bucket. It may contain slashes, but those are not real folders.</td></tr>
+<tr><td><b>SAN</b></td><td><span class="tg blk">Block</span></td><td class="hidecell">The network that carries block storage. People also say "the SAN" for the array itself.</td></tr>
+<tr><td><b>NAS</b></td><td><span class="tg fil">File</span></td><td class="hidecell">A storage system that serves files.</td></tr></table></div></div>
+</section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li><span class="tg blk">Block</span>: a raw disk. The server owns the file system. Lowest latency. Databases and VMs.</li>
+<li><span class="tg fil">File</span>: a shared folder. The storage owns the file system. NFS and SMB.</li>
+<li><span class="tg obj">Object</span>: data + key + metadata in a flat bucket. S3. No editing in place. Endless scale.</li>
+<li>They are layers on the same drives, so one product can serve several.</li>
+<li>Ask the client <b>how the application connects</b>: disk, folder or API.</li></ul>
+<div class="key">Teach it back: explain to a banker why their database goes on block and their 10-year cheque images go on object.</div></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow}=Course;
+onShow('s-ex',()=>{const used=[4,5,6,11,12,17,18,19,20,26];
+  const V={b:()=>'<div class="lk">'+[...Array(32)].map((_,i)=>'<i class="'+(used.includes(i)?'u':'')+'">'+i+'</i>').join('')+'</div>',
+    f:()=>'<div class="tree">\\\\bank-nas\\shared<br>&nbsp;├─ <span>loans</span> \\ 2026 \\ statement.pdf <em>read: loans team</em><br>&nbsp;├─ <span>hr</span> \\ salary.xlsx <em>read/write: HR only</em><br>&nbsp;└─ <span>scans</span> \\ cheque-0412.tif <em>read: operations</em></div>',
+    o:()=>'<div class="ob"><b>loans/2026/statement.pdf</b><small>customer = 88213 · type = statement · 240 KB · version 1</small></div><div class="ob"><b>hr/salary.xlsx</b><small>department = HR · 1.1 MB · version 7</small></div><div class="ob"><b>scans/cheque-0412.tif</b><small>type = cheque · locked until 2036 · 3.4 MB</small></div>'};
+  const T={b:'The storage sees 32 numbered blocks, and 10 are in use. It has no idea these are three documents. Only the server knows that.',f:'The storage sees the folders, the names and who may open each file. Many users reach the same tree.',o:'The storage sees three objects in a bucket, each with a key and labels. No folders: "loans/2026/" is just part of the name.'};
+  const set=v=>{$('#ex-v').innerHTML=V[v]();$('#ex-t').textContent=T[v];$$('#ex-b .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
+  $$('#ex-b .btn').forEach(b=>b.onclick=()=>set(b.dataset.v));set('b')});
+onShow('s-game',()=>{const G=[['Oracle database for core banking','B','A database wants its own raw disk with the lowest latency.'],
+  ['Disks of 500 virtual machines on VMware','B','VM disks sit on block volumes. (An NFS datastore is also possible, but block is the usual answer.)'],
+  ['Department folders for 5,000 employees','F','Many people, shared folders, permissions: classic file storage over SMB.'],
+  ['Commvault backup copies that must be impossible to delete, growing to petabytes','O','Backup software writes to S3 buckets, and Object Lock makes copies immutable.'],
+  ['KYC scans and cheque images kept 10 years, fetched by an app','O','Billions of items, rarely changed, kept for years, each with labels. Object.'],
+  ['A Cloudera data lake','O','Modern data lakes separate compute from storage and keep the data in an object store.'],
+  ['Windows home drives (H:) for staff','F','A personal folder on a share: file storage over SMB.'],
+  ['Shared disks of a SQL Server cluster','B','A database cluster shares block volumes that it coordinates itself.'],
+  ['A training dataset read by 20 GPU servers at once','F','Many servers reading the same files in parallel: a fast shared file system. (Object is also used for this.)','O'],
+  ['Boot disks for blade servers with no local drives','B','"Boot from SAN": the server starts from a block volume on the array.']];
+  const box=$('#gm');let sc=0;
+  G.forEach(g=>{const w=el('div',{class:'w'},g[0]),c=el('div',{class:'c'}),why=el('div',{class:'why'});
+    [['B','Block','blk'],['F','File','fil'],['O','Object','obj']].forEach(o=>c.append(el('button',{class:'btn '+o[2],type:'button',onclick:e=>{if(c._d)return;c._d=1;const ok=o[0]===g[1]||o[0]===g[3];if(ok)sc++;$('#gm-s').textContent=sc;
+      e.currentTarget.classList.add(ok?'ok':'no');if(!ok)[...c.children].find(b=>b.textContent===({B:'Block',F:'File',O:'Object'})[g[1]]).classList.add('ok');why.textContent=g[2]}},o[1])));
+    box.append(w,c,why)})});
+</script>
+</body></html>

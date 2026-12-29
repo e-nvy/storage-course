@@ -1,0 +1,223 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 10</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.tl{position:relative;height:120px;margin:10px 0}
+.tl .ln{position:absolute;left:4%;right:4%;top:58px;height:4px;background:var(--mut);border-radius:2px}
+.tl .seg{position:absolute;top:53px;height:14px;border-radius:7px}
+.tl .dot{position:absolute;top:48px;width:24px;height:24px;border-radius:50%;background:var(--ink);transform:translateX(-12px)}
+.tl .lb{position:absolute;top:84px;transform:translateX(-50%);font-size:.82rem;font-weight:600;white-space:nowrap}
+.tl .up{position:absolute;top:14px;transform:translateX(-50%);font:700 1rem Bahnschrift,sans-serif;white-space:nowrap}
+.st2{display:grid;grid-template-columns:1fr 70px 1fr;gap:6px;align-items:center}
+.st2 .site{border:2px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.st2 .wire{height:6px;background:var(--rep);border-radius:3px;opacity:.3;transition:.3s}
+.st2 .wire.on{opacity:1}
+.rp .bx{opacity:.4;transition:.3s}.rp .bx.on{opacity:1;box-shadow:0 0 0 3px var(--spd)}
+.lim{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:.92rem;margin-top:10px}.lim b.y{color:var(--obj)}.lim b.n{color:var(--bad)}
+.s3{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;text-align:center}
+.s3 .arw{font-weight:700;font-size:.82rem;color:var(--rep)}
+</style></head>
+<body data-lesson="l10"><main>
+
+<section class="step" id="s-rpo" data-t="RPO and RTO: the two numbers of disaster recovery">
+<div class="vis"><div class="panel"><div class="tl">
+<div class="ln"></div><div class="seg" style="left:18%;width:32%;background:var(--bad)"></div><div class="seg" style="left:50%;width:34%;background:var(--fil)"></div>
+<div class="dot" style="left:18%"></div><div class="dot" style="left:50%;background:var(--bad)"></div><div class="dot" style="left:84%;background:var(--obj)"></div>
+<div class="lb" style="left:18%">Last good copy</div><div class="lb" style="left:50%">Disaster</div><div class="lb" style="left:84%">Running again</div>
+<div class="up" style="left:34%;color:var(--bad)">RPO: data you lose</div><div class="up" style="left:67%;color:var(--fil)">RTO: time you are down</div></div>
+<div class="outs"><div class="out bad"><small>RPO looks backward</small><b>Recovery point objective.</b> How much recent data can we afford to lose?</div><div class="out fil"><small>RTO looks forward</small><b>Recovery time objective.</b> How long can we afford to be down?</div></div></div></div>
+<div class="txt">
+<p>This lesson is <span class="tg rep">replication</span>: keeping a live twin of the data at another site, so the bank survives losing a whole data centre.</p>
+<p>Every DR design starts with two numbers from the business. You have met them before. Now fix them for good.</p>
+<div class="pic"><b>RPO</b>: the <b>P</b> is for <b>point</b> in the past. How far back is my last copy? <b>RTO</b>: the <b>T</b> is for <b>time</b> to wait. How long until I am up?</div>
+<div class="key">RPO = how much data you can lose. RTO = how long you can be down.</div>
+<p>For core banking, banks usually ask for an RPO of zero or near zero, and an RTO measured in minutes to a couple of hours. Less critical systems get hours for both. <b>The smaller the numbers, the more it costs.</b></p>
+<div class="ask" data-a="RPO is the maximum data loss, measured back in time from the disaster to the last good copy. RTO is the maximum time to be running again.">Define RPO and RTO.</div>
+</div></section>
+
+<section class="step" id="s-sync" data-t="Synchronous replication: wait for both">
+<div class="vis"><div class="panel rp"><div class="row"><button class="btn rep" id="rp-s" type="button">Send a write: synchronous</button><button class="btn rep" id="rp-a" type="button">Send a write: asynchronous</button></div>
+<div class="st2" style="margin-top:12px"><div class="site"><b>Main site (DC)</b><div class="bx" id="rp-app">Application</div><div class="bx blk" id="rp-dc">DC storage</div></div><div class="wire" id="rp-w"></div><div class="site"><b>DR site</b><div class="bx" style="visibility:hidden">.</div><div class="bx blk" id="rp-dr">DR storage</div></div></div>
+<p id="rp-t" style="margin:12px 0 0;font-weight:600;min-height:4.6em"></p></div></div>
+<div class="txt">
+<p>Press <b>Send a write: synchronous</b> and follow the order.</p>
+<ol><li>The application sends a write to the DC storage.</li><li>The DC storage sends it on to the DR storage.</li><li>The DR storage says "I have it".</li><li><b>Only then</b> does the application get its OK.</li></ol>
+<p>Both sites hold every write that was ever acknowledged. If the main site vanishes this second, the DR site has everything.</p>
+<div class="key">Synchronous: the OK waits for both sites. Data loss is zero. Every write pays for the trip.</div>
+<div class="pic">A teller who phones the other branch and waits until they have written the entry in their ledger too, before giving you your receipt.</div>
+<p>The price: <b>every single write waits for the round trip</b> to the other site. That is the whole reason for the next two steps.</p>
+<div class="ask" data-a="Zero. A write is acknowledged only after both sites have it, so the DR site holds every acknowledged write.">What is the RPO of synchronous replication, and why?</div>
+</div></section>
+
+<section class="step" id="s-async" data-t="Asynchronous replication: OK now, copy later">
+<div class="txt">
+<p>Go back one step and press <b>Send a write: asynchronous</b> to see the difference. Then read on.</p>
+<ol><li>The application sends a write to the DC storage.</li><li>The application gets its OK <b>at once</b>.</li><li>A little later, the DC storage ships the change to DR.</li></ol>
+<p>The application never waits for the other site, so <b>distance does not matter</b>. Mumbai to Hyderabad, or to another continent, is fine.</p>
+<p>The price: whatever has not been shipped yet is <b>lost</b> if the main site dies. That gap is the RPO. It can be seconds, minutes or hours, depending on the product and on the link.</p>
+<div class="key">Asynchronous: the OK does not wait. Any distance. You can lose the last few seconds or minutes.</div>
+<div class="pic">The teller gives you the receipt immediately, and a courier carries the day's entries to the other branch every few minutes. If the branch burns down, the entries still with the courier's next run are gone.</div>
+<p>Two common ways to ship:</p>
+<ul><li><b>Snapshot-based:</b> take a snapshot every N minutes and send the difference. RPO is about N minutes.</li><li><b>Continuous:</b> stream every change as it happens. RPO is seconds. Pure calls this ActiveDR.</li></ul>
+<div class="ask" data-a="Synchronous waits for the DR site before acknowledging: zero loss, short distance. Asynchronous acknowledges at once and ships later: some loss, any distance.">Synchronous versus asynchronous, in one line each?</div>
+</div></section>
+
+<section class="step" id="s-dist" data-t="How far apart can two sites be for synchronous replication?">
+<div class="vis"><div class="panel">
+<label>Fibre distance between the sites: <span id="d-k" class="big" style="font-size:1.5rem"></span> km</label>
+<input type="range" id="d-s" min="0" max="1500" step="10" value="50" class="rep">
+<div class="outs"><div class="out rep"><small>Round-trip delay</small><div class="big" id="d-1"></div></div><div class="out spd"><small>Latency of one write</small><div class="big" id="d-2"></div></div><div class="out"><small>Writes per second, one after another</small><div class="big" id="d-3"></div></div></div>
+<p id="d-v" style="margin:0;font-weight:700"></p>
+<div class="lim" id="d-l"></div>
+<p class="sm mut" style="margin:10px 0 0">The limits are the vendors' published figures. Confirm them for the current release before you put them in a proposal.</p></div></div>
+<div class="txt">
+<p>This is one of the most asked questions in storage. Here is the reasoning from the ground up.</p>
+<ol><li>Light in glass fibre travels about 200,000 km each second. That is <b>5 microseconds per km</b>.</li><li>A synchronous write needs a trip there <b>and back</b>. So:</li></ol>
+<div class="key">Every 100 km of fibre adds about 1 millisecond to every write.</div>
+<p>Move the slider. Local flash answers in about 0.3 ms. At 50 km a write takes 0.8 ms. At 500 km it takes over 5 ms: the all-flash array now feels like a disk array. Look at the third box: a process that writes one thing after another, like a database log, slows down by the same factor.</p>
+<p>So there is <b>no fixed kilometre limit</b>. There are two limits:</p>
+<ul><li>How much extra latency the <b>application</b> can accept.</li><li>What the <b>vendor</b> supports, written as a maximum round-trip time.</li></ul>
+<p>Also remember that fibre does not run in a straight line. The cable route is often one and a half times the road distance.</p>
+<div class="ask" data-a="About 1 millisecond of round-trip delay for every 100 km of fibre (5 microseconds per km, each way).">How much delay does distance add to a synchronous write?</div>
+</div></section>
+
+<section class="step" id="s-model" data-t="The model answer to the distance question">
+<div class="txt">
+<div class="say">"There is no fixed distance in the technology. The limit is latency. With synchronous replication every write waits for the round trip to the second site, and that adds about one millisecond for every 100 km of fibre.<br><br>Most vendors support it up to roughly 5 to 10 milliseconds round trip. So in practice the two sites are in the same city or metro area, usually within a few tens of kilometres, and rarely more than about 100.<br><br>Beyond that we use asynchronous replication. And if the bank needs zero data loss <b>and</b> a far-away DR site, we use three sites: synchronous to a near site, asynchronous from there to the far one."</div>
+<p>That answer has four parts. Say them on your fingers:</p>
+<ol><li><b>No fixed distance.</b> The limit is latency.</li><li><b>The number:</b> 1 ms per 100 km, round trip.</li><li><b>The practice:</b> vendor limits of 5 to 10 ms, so same city, under about 100 km.</li><li><b>The way out:</b> asynchronous for long distance, three sites for zero loss far away.</li></ol>
+<div class="key">Not "how many km?" but "how many milliseconds can the application accept?"</div>
+<p>If they push for product numbers, these are the ones to know: <b>Nutanix Metro: 5 ms.</b> <b>VMware vSAN stretched cluster: 5 ms.</b> <b>NetApp SnapMirror Synchronous: 10 ms.</b> <b>Pure ActiveCluster: 11 ms.</b> All are round-trip times.</p>
+<div class="ask" data-a="No fixed distance: the limit is latency. About 1 ms round trip per 100 km. Vendors allow roughly 5 to 10 ms, so same city, under about 100 km in practice. Farther: asynchronous, or three sites for zero loss.">Say the model answer out loud, without looking. Then click to check the four parts.</div>
+</div></section>
+
+<section class="step" id="s-sim" data-t="Disaster simulator">
+<div class="vis"><div class="panel"><div class="row" id="sm-b"></div>
+<button class="btn pri" id="sm-go" type="button" style="margin-top:12px">Disaster at 14:37</button>
+<div class="outs"><div class="out bad"><small>Data lost (RPO)</small><div class="big" id="sm-1">?</div></div><div class="out fil"><small>Typical time to be back (RTO)</small><div class="big" id="sm-2">?</div></div></div>
+<p id="sm-t" style="margin:0;font-weight:600;min-height:3.2em"></p></div></div>
+<div class="txt">
+<p>The main data centre is lost at 14:37 on a working day. What does the bank lose, and when is it back? Choose a protection method, <b>guess both numbers</b>, then press the button.</p>
+<p>Notice two things as you try them:</p>
+<ul><li><b>RPO comes from how the data is copied.</b> Sync, async or backup.</li><li><b>RTO comes from how ready the other site is.</b> Servers already running? Automatic failover? Or does somebody have to restore from backup and start everything by hand?</li></ul>
+<div class="key">Replication fixes the RPO. Automation and a ready DR site fix the RTO.</div>
+<div class="trap">"We have DR" says nothing. Ask for the two numbers, and ask when the last DR drill was actually run.</div>
+<div class="say">"For each application, what RPO and RTO does the business expect? Not every system needs zero. Tiering them saves a lot of money."</div>
+</div></section>
+
+<section class="step" id="s-metro" data-t="Metro cluster: two sites acting as one">
+<div class="vis"><div class="panel"><div class="s3"><div class="bx blk">Site A<small>serves the volume</small></div><div class="arw">◄ sync ►</div><div class="bx blk">Site B<small>serves the same volume</small></div><div></div><div class="bx spd" style="grid-column:2/5">Witness<small>at a third place. Breaks the tie.</small></div></div>
+<p style="margin:14px 0 0"><b>Split brain:</b> the link between A and B breaks. Each site thinks the other is dead and keeps taking writes. Now there are two different versions of the truth.</p><p style="margin:8px 0 0">The <b>witness</b> prevents it. Each site asks the witness. Only one is told to continue.</p></div></div>
+<div class="txt">
+<p>Synchronous replication gives you a perfect copy at site B. But site B is still a <b>standby</b>: someone must fail over to it.</p>
+<p>A <b>metro cluster</b> (also called active-active or stretched cluster) goes one step further. The same volume is <b>live at both sites at the same time</b>. Servers at either site can read and write it. If one site dies, the other simply carries on.</p>
+<ul><li><b>RPO zero</b>, because it is synchronous underneath.</li><li><b>RTO near zero</b>, because nothing needs to be "failed over".</li><li>It needs a <b>witness</b> at a third location, and the short distance that all synchronous designs need.</li></ul>
+<p>Names: Pure <b>ActiveCluster</b>, NetApp <b>MetroCluster</b>, Nutanix <b>Metro</b>, VMware <b>stretched cluster</b>, Dell <b>Metro</b>.</p>
+<div class="key">Sync replication gives RPO zero. A metro cluster with a witness also gives RTO near zero.</div>
+<div class="ask" data-a="When the link between two sites breaks and both keep accepting writes, creating two different versions of the data. A witness at a third location decides which site continues.">What is split brain, and what prevents it?</div>
+</div></section>
+
+<section class="step" id="s-three" data-t="The bank design: three sites">
+<div class="vis"><div class="panel"><div class="s3"><div class="bx blk"><b>DC</b><small>main site</small></div><div class="arw">sync ►<br>tens of km</div><div class="bx rep"><b>Near DR</b><small>same city</small></div><div class="arw">async ►<br>hundreds of km</div><div class="bx rep"><b>Far DR</b><small>another region</small></div></div>
+<div class="outs" style="margin-top:14px"><div class="out"><small>DC is lost</small>Near DR has every transaction. It forwards the last ones to Far DR. <b>Zero loss.</b></div><div class="out"><small>The whole city is lost</small>Far DR takes over. Loss is the async gap: <b>seconds to minutes.</b></div></div></div></div>
+<div class="txt">
+<p>A bank wants two things that fight each other: <b>zero data loss</b> (needs a close site) and <b>safety from a regional disaster</b> (needs a far site). The answer is to have both.</p>
+<ol><li><b>DC</b>: the main data centre.</li><li><b>Near DR</b> (also called near site or NDR): a few tens of km away. It gets a <b>synchronous</b> copy, so it holds every transaction.</li><li><b>Far DR</b>: hundreds of km away, in a different seismic zone. It gets an <b>asynchronous</b> copy.</li></ol>
+<p>If the DC is lost, the near site still has the last transactions and passes them to the far site. The bank restarts at the far DR with <b>nothing missing</b>.</p>
+<div class="key">Sync to a near site for zero loss. Async to a far site for distance. Together: zero data loss at long distance.</div>
+<p class="mut">The near site is often small: mostly storage and network, little compute. Oracle has the same idea at database level, called Data Guard Far Sync.</p>
+<div class="you">Banks issue Near-DC RFPs for exactly this: the near site is the synchronous hop that makes zero data loss possible. Read such an RFP with this picture in mind.</div>
+<div class="ask" data-a="Because zero data loss needs synchronous replication, which only works over a short distance. The near site holds a synchronous copy and feeds the far DR site asynchronously.">Why do banks build a near DR site as well as a far one?</div>
+</div></section>
+
+<section class="step wide" id="s-layer" data-t="Which layer does the replicating?">
+<div class="txt" style="max-width:none"><p>Replication can be done at different layers of the tower from Lesson 1. Banks usually combine two.</p>
+<div class="wrap"><table class="tb"><tr><th>Layer</th><th>What is copied</th><th>Good at</th><th>Examples</th></tr>
+<tr><td><span class="tg blk">Storage array</span></td><td>Whole volumes, whatever is on them</td><td>Works for any application. One method for everything on the array.</td><td>Pure ActiveCluster and ActiveDR, NetApp SnapMirror, Dell SRDF, IBM Global Mirror, Hitachi Universal Replicator</td></tr>
+<tr><td><span class="tg prt">Hypervisor / HCI</span></td><td>Chosen virtual machines</td><td>Per-VM policies, start-up order, easy drills</td><td>Nutanix DR, VMware SRM and vSphere Replication, Zerto</td></tr>
+<tr><td><span class="tg rep">Database</span></td><td>The database's own change log</td><td>Understands transactions. A corrupted block on disk is not copied across. The standby can be opened for reports.</td><td>Oracle Data Guard, SQL Server Always On</td></tr></table></div>
+<div class="key">Core banking database: usually database replication (Data Guard). Everything around it: storage or hypervisor replication.</div>
+<div class="say">"How is the core database replicated today: at the database layer or the storage layer? I ask because that decides what the storage itself needs to do."</div>
+<div class="trap">If the database is already protected by Data Guard, do not sell storage replication as its DR. Sell it for the application servers, files and VMs around the database.</div></div>
+</section>
+
+<section class="step" id="s-link" data-t="Sizing the link between sites">
+<div class="vis"><div class="panel">
+<div class="row"><label style="min-width:210px">Data that changes each day</label><input type="number" id="k-g" value="500"><span>GB</span></div>
+<div class="row" style="margin:6px 0"><label style="min-width:210px">Share that changes in the busiest hour</label><input type="number" id="k-p" value="20"><span>%</span></div>
+<div class="row"><label style="min-width:210px">Compression on the wire</label><input type="number" id="k-c" value="2" step="0.5"><span>: 1</span></div>
+<div class="outs"><div class="out"><small>Average rate needed</small><div class="big" id="k-1"></div></div><div class="out rep"><small>Rate in the busiest hour</small><div class="big" id="k-2"></div></div></div>
+<div class="row"><label style="min-width:210px">First full copy</label><input type="number" id="k-t" value="50"><span>TB over</span><input type="number" id="k-l" value="1000"><span>Mbps</span></div>
+<div class="outs"><div class="out"><small>Time for the first copy</small><div class="big" id="k-3"></div></div></div></div></div>
+<div class="txt">
+<p>Replication needs a network link, and the link is a monthly bill. Sizing it has one idea: <b>the link must carry changes as fast as they are made</b>.</p>
+<div class="key">Mbps = GB changed × 8,000 ÷ seconds available</div>
+<ul><li><b>Asynchronous:</b> if the link is smaller than the busiest hour, changes queue up and the RPO grows during that hour, then catches up later. That may be acceptable. Ask.</li><li><b>Synchronous:</b> there is no queue. The link must carry the <b>peak write rate</b> at every moment, or the applications slow down. It also needs low delay, and two independent paths.</li><li><b>First copy:</b> sending 50 TB over the link can take days. Plan for it.</li></ul>
+<p>Where does "GB changed per day" come from? The same places as IOPS: the array's dashboard, the database's log volume per day, or the size of the daily incremental backup.</p>
+<div class="say">"What link do you have between the sites today, and how much data changes on a busy day? From those two I can tell you what RPO is realistic."</div>
+<div class="ask" data-a="The daily incremental backup size, the array's write statistics, or the database's log volume per day.">Where can you find out how much data changes per day?</div>
+</div></section>
+
+<section class="step wide" id="s-ops" data-t="Words for the day of the disaster">
+<div class="txt" style="max-width:none"><div class="wrap"><table class="tb"><tr><th>Word</th><th>Meaning (click to reveal)</th></tr>
+<tr><td><b>Failover</b></td><td class="hidecell">Moving production to the DR site after a failure.</td></tr>
+<tr><td><b>Switchover</b></td><td class="hidecell">A planned, clean move to DR with no data loss. Used for drills and maintenance.</td></tr>
+<tr><td><b>Failback</b></td><td class="hidecell">Returning to the main site afterwards. The changes made at DR must first be copied back.</td></tr>
+<tr><td><b>DR drill</b></td><td class="hidecell">A test that actually runs production from DR for a period. Banks must do these regularly and report them.</td></tr>
+<tr><td><b>Runbook</b></td><td class="hidecell">The written, step-by-step plan for failover: who does what, in which order.</td></tr>
+<tr><td><b>Consistency group</b></td><td class="hidecell">A set of volumes that are replicated together to the same moment in time. A database's data and log volumes must be in one group.</td></tr>
+<tr><td><b>Witness</b></td><td class="hidecell">A small service at a third place that decides which site continues when the two sites cannot see each other.</td></tr>
+<tr><td><b>Hot / warm / cold site</b></td><td class="hidecell">Hot: running and ready. Warm: equipment in place, needs starting. Cold: space and power only.</td></tr></table></div>
+<div class="trap">The DR storage must be able to carry the <b>full production load</b>, not a reduced one. Remember the hockey stick: a half-size DR array will be in the danger zone on the worst day of the year.</div>
+<div class="key">RTO is mostly people and procedure: detect, decide, fail over, start applications, redirect users, check.</div></div>
+</section>
+
+<section class="step" id="s-not" data-t="Replication is still not backup">
+<div class="txt">
+<p>You learnt this on Day 1. Now you can say exactly why.</p>
+<p>Replication copies <b>every change</b>, as fast as it can. That includes a dropped table, a bad software update, a corrupted block and ransomware encryption. With synchronous replication the damage reaches DR in under a millisecond.</p>
+<p>So a complete design has <b>three layers working together</b>:</p>
+<ol><li><span class="tg rep">Replication</span> for losing a site. It gives the low RPO and RTO.</li><li><span class="tg prt">Snapshots</span> at <b>both</b> sites, ideally immutable, for a fast undo of the last hours or days.</li><li><span class="tg bak">Backup</span> on a separate system, with one locked copy, for everything else and for going back months or years.</li></ol>
+<div class="key">Replication for the site. Snapshots for the last hours. Backup for everything else.</div>
+<div class="say">"Replication protects you from losing the data centre. It does not protect you from a mistake or an attack, because it copies those too. That is why I also want to look at snapshots and backup."</div>
+<div class="ask" data-a="Because replication copies every change immediately, including deletions, corruption and encryption by ransomware. It cannot take you back in time.">Why does synchronous replication not protect against ransomware?</div>
+</div></section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li><b>RPO</b>: data you can lose. <b>RTO</b>: time you can be down.</li>
+<li><b>Synchronous</b>: OK waits for both sites. Zero loss. Short distance.</li>
+<li><b>Asynchronous</b>: OK now, ship later. Any distance. Seconds to minutes of loss.</li>
+<li><b>1 ms round trip per 100 km.</b> Vendor limits about 5 to 10 ms. Same city in practice.</li>
+<li><b>Metro cluster</b> + witness: RPO zero and RTO near zero.</li>
+<li><b>Three sites</b>: sync to near, async to far. Zero loss at long distance.</li>
+<li>Database, hypervisor or storage can do the replicating.</li>
+<li>Link: GB changed × 8,000 ÷ seconds. Replication is not backup.</li></ul>
+<div class="key">Teach it back: stand up and give the model answer to "how far apart can the sites be for synchronous replication?" as if the client were in the room.</div>
+<p class="mut">That finishes Day 5. Tomorrow you put all ten lessons together and solve real cases.</p></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,fmt,seq}=Course;
+onShow('s-sync',()=>{let stop=null;const on=ids=>{['rp-app','rp-dc','rp-dr'].forEach(i=>$('#'+i).classList.toggle('on',ids.includes(i)));$('#rp-w').classList.toggle('on',ids.includes('w'))},t=m=>$('#rp-t').innerHTML=m;
+  const run=steps=>{if(stop)stop();stop=seq(steps.map(s=>()=>{on(s[0]);t(s[1])}),1600)};
+  $('#rp-s').onclick=()=>run([[['rp-app'],'1. The application sends a write.'],[['rp-dc'],'2. The DC storage has it. It does <b>not</b> answer yet.'],[['rp-dc','w'],'3. The write travels to the DR site.'],[['rp-dr','w'],'4. The DR storage has it and sends "I have it" back.'],[['rp-dc','w'],'5. The answer travels back.'],[['rp-app','rp-dc','rp-dr'],'6. <b>Now</b> the application gets its OK. Both sites hold the write. The wait was the round trip.']]);
+  $('#rp-a').onclick=()=>run([[['rp-app'],'1. The application sends a write.'],[['rp-dc'],'2. The DC storage has it.'],[['rp-app','rp-dc'],'3. The application gets its OK <b>at once</b>. No waiting for the other site.'],[['rp-dc'],'4. Time passes. More writes collect at DC.'],[['rp-dc','w'],'5. Later the changes are shipped to DR.'],[['rp-dr'],'6. DR is now up to date, a little behind. That gap is the RPO.']]);
+  t('Press a button to send one write.')});
+onShow('s-dist',()=>{const L=[['Nutanix Metro',5],['VMware vSAN stretched cluster',5],['NetApp SnapMirror Synchronous',10],['Pure ActiveCluster',11]];
+  const f=()=>{const k=+$('#d-s').value,rt=k/100,lat=.3+rt;$('#d-k').textContent=fmt(k,0);$('#d-1').textContent=fmt(rt,2)+' ms';$('#d-2').textContent=fmt(lat,2)+' ms';$('#d-3').textContent=fmt(1000/lat,0);
+    const v=$('#d-v');if(k<=100){v.textContent='Comfortable for synchronous replication.';v.style.color='var(--obj)'}else if(k<=500){v.textContent='Possible on paper with some products, but every write is now several times slower. Check the application and the vendor limit.';v.style.color='var(--spd)'}else{v.textContent='Too far for synchronous. Use asynchronous here, or add a near site.';v.style.color='var(--bad)'}
+    $('#d-l').innerHTML=L.map(l=>'<span>'+l[0]+': up to '+l[1]+' ms round trip</span><b class="'+(rt<=l[1]?'y">within limit':'n">over limit')+'</b>').join('')};
+  $('#d-s').oninput=f;f()});
+onShow('s-sim',()=>{const M=[['Synchronous + metro cluster','Zero','Seconds to minutes','Both sites were live. The other site carries on by itself.'],
+  ['Synchronous, manual failover','Zero','30 min to 2 hours','No data is lost. People must decide, fail over and start the applications at DR.'],
+  ['Asynchronous, continuous','Seconds','30 min to 2 hours','The last few seconds had not reached DR yet. Then the same failover steps.'],
+  ['Asynchronous, snapshot every 15 min','Up to 15 minutes','1 to 4 hours','Everything since the last shipped snapshot is gone. Between 14:30 and 14:37 here.'],
+  ['Nightly backup to DR, no replication','Since last night: 14+ hours','1 to 3 days','All of today\'s transactions are lost. Then servers must be built and many terabytes restored.']];let m=0;
+  M.forEach((x,i)=>$('#sm-b').append(el('button',{class:'btn rep',type:'button',onclick:()=>{m=i;$$('#sm-b .btn').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('#sm-1').textContent='?';$('#sm-2').textContent='?';$('#sm-t').textContent='Guess both numbers, then press the button.'}},x[0])));
+  $('#sm-go').onclick=()=>{$('#sm-1').textContent=M[m][1];$('#sm-2').textContent=M[m][2];$('#sm-t').textContent=M[m][3]};$('#sm-b .btn').click()});
+onShow('s-link',()=>{const f=()=>{const v=i=>+$('#'+i).value||0,g=v('k-g'),p=v('k-p')/100,c=v('k-c')||1,avg=g*8000/86400/c,pk=g*p*8000/3600/c,sec=v('k-t')*8e6/c/(v('k-l')||1);
+  $('#k-1').textContent=fmt(avg,0)+' Mbps';$('#k-2').textContent=fmt(pk,0)+' Mbps';$('#k-3').textContent=sec>172800?fmt(sec/86400,1)+' days':fmt(sec/3600,1)+' hours'};['k-g','k-p','k-c','k-t','k-l'].forEach(i=>$('#'+i).oninput=f);f()});
+</script>
+</body></html>

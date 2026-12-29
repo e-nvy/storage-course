@@ -1,0 +1,171 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson 2</title><link rel="stylesheet" href="assets/course.css">
+<style>
+#hd svg{display:block;width:100%;max-width:430px;margin:36px auto 0}
+#hd-pl{transform-origin:200px 200px;animation:spin 1.2s linear infinite}
+#hd-arm{transform-origin:360px 340px;transition:transform .35s ease-in-out}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lv{display:flex;gap:3px;align-items:flex-end;height:150px;margin:10px 0}
+.lv i{flex:1;background:var(--spd);border-radius:4px 4px 0 0;min-width:6px}
+.lane{display:flex;gap:2px;margin:5px 0 12px;flex-wrap:wrap}.lane i{height:14px;flex:1;min-width:3px;border-radius:2px;background:var(--c,var(--mut))}
+.lad .r{display:grid;grid-template-columns:120px 1fr 150px;gap:10px;align-items:center;margin:7px 0;font-size:.9rem}
+.lad .r b{font-weight:600}.lad .bar{height:22px;border-radius:6px;background:var(--c,var(--spd));min-width:4px}
+.tape{display:flex;gap:10px;align-items:center;justify-content:center;padding:14px 0}
+.reel{width:92px;height:92px;border-radius:50%;border:16px solid #5b4636;background:radial-gradient(circle,#ddd 0 12px,#222 13px 16px,#8a6a4f 17px);animation:spin 3s linear infinite}
+.tp{height:8px;width:90px;background:#5b4636}
+</style></head>
+<body data-lesson="l2"><main>
+
+<section class="step" id="s-fam" data-t="Three families of media">
+<div class="vis"><div class="grid" style="grid-template-columns:1fr">
+<div class="card"><b>Hard disk (HDD)</b>: spinning metal plates and a moving arm. Cheap and big, but slow, because things have to physically move.</div>
+<div class="card spd" style="border-left:8px solid var(--spd)"><b>Flash (SSD)</b>: chips that hold electric charge. Nothing moves, so it is about 100 times faster. This is where almost everything is going.</div>
+<div class="card bak" style="border-left:8px solid var(--bak)"><b>Tape</b>: a long magnetic ribbon in a cartridge. The slowest to reach, the cheapest to keep, and it sits offline on a shelf.</div>
+</div></div>
+<div class="txt">
+<p>This lesson is the <b>"Where does it live?"</b> box of the map. Every byte in a bank finally rests on one of three things.</p>
+<p>You do not need to be a physicist. You need to know <b>why each one is fast or slow</b>, because that decides what you propose for a database, a backup or a 10-year archive.</p>
+<div class="key">Disk moves, so it is slow. Flash has no moving parts, so it is fast. Tape is offline, so it is cheap and safe.</div>
+</div></section>
+
+<section class="step" id="s-hdd" data-t="Inside a hard disk: two kinds of waiting">
+<div class="vis"><div class="stage" id="hd" style="min-height:470px"><div class="acts"><button class="btn" data-r="7200" aria-pressed="true">7,200 RPM</button><button class="btn" data-r="10000">10,000 RPM</button><button class="btn" data-r="15000">15,000 RPM</button></div>
+<svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="170" fill="#33434f"/><g id="hd-pl"><circle cx="200" cy="200" r="158" fill="#b9c6d0"/><circle cx="200" cy="200" r="158" fill="none" stroke="#8fa2b1" stroke-width="2" stroke-dasharray="6 14"/><circle cx="200" cy="200" r="110" fill="none" stroke="#8fa2b1" stroke-dasharray="4 10"/><circle cx="200" cy="200" r="66" fill="none" stroke="#8fa2b1" stroke-dasharray="3 8"/><rect x="196" y="48" width="8" height="30" fill="#e8742a"/><circle cx="200" cy="200" r="26" fill="#5f778b"/></g><g id="hd-arm"><path d="M360 340 L196 196" stroke="#ffc83d" stroke-width="12" stroke-linecap="round"/><circle cx="196" cy="196" r="9" fill="#fff"/></g><circle cx="360" cy="340" r="18" fill="#7b93a6"/></svg>
+<div class="cap" id="hd-cap"></div></div></div>
+<div class="txt">
+<p>A hard disk is a record player. To read one piece of data it must do two slow things:</p>
+<ol><li><b>Seek:</b> move the arm to the right track.</li><li><b>Rotate:</b> wait for the data (the orange mark) to spin under the head. On average that is half a turn.</li></ol>
+<p>Both take <b>milliseconds</b>. Click the three speeds and watch the numbers.</p>
+<div class="outs"><div class="out"><small>Seek (average)</small><div class="big" id="hd-s"></div></div><div class="out"><small>Half a turn</small><div class="big" id="hd-r"></div></div><div class="out spd"><small>IOPS of one disk</small><div class="big" id="hd-i"></div></div></div>
+<div class="key">One disk IOPS = 1000 ÷ (seek ms + half-turn ms).<br>Remember 80 / 130 / 180.</div>
+<div class="ask" data-a="About 80. A fast 15K disk reaches about 180. This is why 100 disks were needed for a busy database before flash.">Roughly how many random IOPS does one 7.2K disk give?</div>
+</div></section>
+
+<section class="step" id="s-hdd2" data-t="What disks are still good at">
+<div class="txt">
+<p>A disk is bad at <b>random</b> work: many small reads in different places, like a database. Every one costs a seek.</p>
+<p>A disk is fine at <b>sequential</b> work: one long stream, like a backup or a video. The arm stays still and data flows at 150 to 250 MB every second.</p>
+<div class="wrap"><table class="tb"><tr><th>Type</th><th>Speed</th><th>Size today</th><th>Where you still see it</th></tr>
+<tr><td><b>NL-SAS / SATA</b></td><td>7,200 RPM, about 80 IOPS</td><td>Up to 20 TB and more</td><td>Backup appliances, big object stores, CCTV, cold archives</td></tr>
+<tr><td><b>SAS 10K / 15K</b></td><td>130 to 180 IOPS</td><td>Up to 2.4 TB</td><td>Old arrays only. Flash has replaced it.</td></tr></table></div>
+<div class="pic">A librarian fetching 100 books from 100 different shelves is slow (random). Reading one long book from page 1 to the end is fast (sequential).</div>
+<div class="say">"For random workloads like databases we use flash. Spinning disk still makes sense only for large sequential data where cost per TB matters most."</div>
+<div class="ask" data-a="Random I/O jumps to different places, so the disk seeks every time. Sequential I/O is one long stream, so the arm stays still. Disks are slow at random and fine at sequential.">Random or sequential: which one hurts a hard disk, and why?</div>
+</div></section>
+
+<section class="step" id="s-cell" data-t="Flash: data stored as electric charge">
+<div class="vis"><div class="panel">
+<div class="row" id="ce-btn"><button class="btn spd" data-b="1">SLC · 1 bit</button><button class="btn spd" data-b="2">MLC · 2 bits</button><button class="btn spd" data-b="3" aria-pressed="true">TLC · 3 bits</button><button class="btn spd" data-b="4">QLC · 4 bits</button></div>
+<div class="lv" id="ce-lv"></div>
+<p id="ce-t" style="margin:0;font-weight:600"></p>
+</div></div>
+<div class="txt">
+<p>A flash cell is a tiny trap for electrons. <b>How much charge</b> is in the trap is the data.</p>
+<p>With 1 bit per cell you only need to tell "empty" from "full". With 4 bits you must tell 16 levels apart. That fits more data in the same chip, but each read and write needs more care.</p>
+<div class="wrap"><table class="tb"><tr><th></th><th>Bits</th><th>Levels</th><th>In plain words</th></tr>
+<tr><td><b>SLC</b></td><td>1</td><td>2</td><td>Fastest, lasts longest, very expensive. Rare.</td></tr>
+<tr><td><b>MLC</b></td><td>2</td><td>4</td><td>Older enterprise drives.</td></tr>
+<tr><td><b>TLC</b></td><td>3</td><td>8</td><td>Today's standard for fast storage.</td></tr>
+<tr><td><b>QLC</b></td><td>4</td><td>16</td><td>Big and cheap. For capacity, not for the hottest database.</td></tr></table></div>
+<div class="key">More bits per cell: cheaper and bigger, but slower and wears out sooner.</div>
+<div class="you">Two Pure boxes differ exactly here. FlashArray//X uses TLC for speed. FlashArray//C and //E use QLC for capacity.</div>
+</div></section>
+
+<section class="step" id="s-rules" data-t="Three odd rules of flash">
+<div class="txt">
+<ol>
+<li><b>It cannot overwrite.</b> A cell must be erased before it is written again, and erasing happens a whole block at a time. So new data always goes to a fresh place, and the drive cleans up old blocks later. That cleaning is called <b>garbage collection</b>.</li>
+<li><b>It wears out.</b> Each erase damages the cell a little. Drives are rated in <b>DWPD</b>: how many times you may fill the whole drive every day for the warranty period. 1 DWPD is normal. QLC is lower.</li>
+<li><b>It needs spare room.</b> A drive keeps hidden extra space so it always has fresh blocks ready. This is <b>over-provisioning</b>.</li>
+</ol>
+<p>The drive spreads writes evenly over all cells so no cell dies early. That is <b>wear levelling</b>.</p>
+<div class="pic">A whiteboard where you cannot wipe one word. You can only wipe a whole board. So you keep writing on clean boards and wipe the full ones at night.</div>
+<div class="you">This is why Pure makes its own DirectFlash modules: the array's software does the cleaning and the wear levelling for all the flash at once, instead of each drive doing it alone.</div>
+<div class="ask" data-a="Drive writes per day: how many times you can write the full capacity of the drive every day during the warranty. It is the endurance rating.">What does DWPD mean?</div>
+</div></section>
+
+<section class="step" id="s-nvme" data-t="SATA, SAS, NVMe: the road to the drive">
+<div class="vis"><div class="panel">
+<b>SATA</b> <span class="mut sm">1 queue, 32 commands</span><div class="lane" id="ln1"></div>
+<b>SAS</b> <span class="mut sm">1 queue, about 250 commands</span><div class="lane" id="ln2"></div>
+<b class="c spd">NVMe</b> <span class="mut sm">up to 64,000 queues, each 64,000 deep</span><div id="ln3"></div>
+<p class="sm mut" style="margin:0">Each bar is a slot where one command can wait. NVMe has so many lanes that they do not fit on the screen.</p>
+</div></div>
+<div class="txt">
+<p>The drive has to talk to the controller. That language and cable is the <b>interface</b>.</p>
+<ul><li><b>SATA</b> and <b>SAS</b> were designed for spinning disks. One queue was plenty for a device that does 100 things a second.</li>
+<li><b>NVMe</b> was designed for flash. It talks straight over PCIe, the fastest road in the server, with thousands of queues in parallel.</li></ul>
+<div class="pic">SAS is a one-lane road with a toll booth. NVMe is a 64,000-lane highway with no booth. The cars (flash) were always fast. The road was the limit.</div>
+<div class="key">NVMe is not a kind of flash. It is a faster way to talk to flash.</div>
+<p class="mut">You will meet NVMe again on Day 3 as "NVMe over Fabrics": the same idea, stretched across the network.</p>
+<div class="ask" data-a="NVMe is the protocol (the road). SSD is the device. An SSD can be SATA, SAS or NVMe. NVMe SSDs are fastest because of parallel queues over PCIe.">A client says "we want NVMe, not SSD". What is wrong with that sentence?</div>
+</div></section>
+
+<section class="step wide" id="s-lad" data-t="The latency ladder">
+<div class="txt" style="max-width:none"><p>How long does <b>one</b> read take? The gaps are so big that the bars use a stretched scale. The last column makes it human: <b>if NVMe took 1 second, how long would the others take?</b></p>
+<div class="panel lad" id="lad"></div>
+<div class="key">Memory: nanoseconds. Flash: microseconds. Disk: milliseconds. Tape: seconds to minutes. Each step is roughly 100 times slower.</div>
+<div class="say">"Moving a database from disk to NVMe flash takes each read from several milliseconds to a fraction of one. That is the single biggest storage speed-up you can buy."</div></div>
+</section>
+
+<section class="step" id="s-tape" data-t="Tape: slow to reach, cheap to keep, hard to hack">
+<div class="vis"><div class="panel"><div class="tape"><div class="reel"></div><div class="tp"></div><div class="reel"></div></div>
+<div class="outs"><div class="out bak"><small>LTO-9 native</small><div class="big">18 TB</div></div><div class="out bak"><small>With 2.5:1 compression</small><div class="big">45 TB</div></div><div class="out bak"><small>Speed, one drive</small><div class="big">~400 MB/s</div></div><div class="out bak"><small>Shelf life</small><div class="big">30 years</div></div></div>
+<p class="sm mut" style="margin:0">LTO-10 (2025) holds 30 TB native per cartridge. Always check the current generation before you quote.</p></div></div>
+<div class="txt">
+<p>Tape is a ribbon. To read something in the middle, the drive must wind to it, which takes about a minute. So tape is useless for live data and good for <b>long streams</b>.</p>
+<p>Why banks still buy it:</p>
+<ul><li><b>Cheapest per TB</b> for data kept 7 to 10 years.</li>
+<li><b>No power</b> while it sits on a shelf.</li>
+<li><b>Offline by nature.</b> A cartridge on a shelf cannot be encrypted by ransomware. This is a real <b>air gap</b>.</li>
+<li><b>WORM</b> cartridges: write once, read many. They cannot be changed.</li></ul>
+<p>A <b>tape library</b> is a cabinet with <b>slots</b> (for cartridges), <b>drives</b> (that read and write) and a <b>robot</b> that carries cartridges between them. The standard today is <b>LTO</b>.</p>
+<div class="you">A common comparison in bank bids: an Oracle recovery appliance against tape. The honest summary: tape wins on cost and offline safety, and loses badly on restore speed.</div>
+<div class="ask" data-a="Cost per TB for long retention, no power on the shelf, and it is offline (air-gapped), so ransomware cannot reach it.">Give two reasons tape is still alive.</div>
+</div></section>
+
+<section class="step wide" id="s-pick" data-t="Which media for which job?">
+<div class="txt" style="max-width:none"><p>Cover the right column in your head, say your answer, then <b>click the striped cell</b> to check.</p>
+<div class="wrap"><table class="tb"><tr><th>The job</th><th>What matters</th><th>Media (click to reveal)</th></tr>
+<tr><td>Core banking database</td><td>Lowest, steady latency</td><td class="hidecell">NVMe flash, TLC</td></tr>
+<tr><td>Virtual machines</td><td>Good all-round speed</td><td class="hidecell">Flash (TLC, or QLC for less busy ones)</td></tr>
+<tr><td>Backup target that must restore fast</td><td>Throughput on restore</td><td class="hidecell">QLC flash (for example FlashBlade)</td></tr>
+<tr><td>Backup target at the lowest cost</td><td>Cost per TB</td><td class="hidecell">7.2K disks in a deduplication appliance</td></tr>
+<tr><td>Records kept for 10 years, offline copy</td><td>Cost and air gap</td><td class="hidecell">Tape (LTO)</td></tr>
+<tr><td>Petabytes of documents and images</td><td>Cost and scale</td><td class="hidecell">QLC flash or 7.2K disk, in an object store</td></tr></table></div>
+<div class="key">The trend: QLC flash is replacing 7.2K disk. Many new data centres are "all-flash" with tape only for the deep archive.</div>
+<div class="trap">"All-flash" does not mean "all fast". A QLC capacity box is much slower than a TLC performance box. Always ask which flash.</div></div>
+</section>
+
+<section class="step" id="s-recap" data-t="Recap: say it back">
+<div class="txt"><ul>
+<li>A disk waits for the <b>arm</b> and the <b>spin</b>. One disk gives <b>80 / 130 / 180</b> IOPS.</li>
+<li>Disks are bad at random work and fine at sequential streams.</li>
+<li>Flash stores charge. <b>SLC, MLC, TLC, QLC</b> = 1, 2, 3, 4 bits per cell.</li>
+<li>Flash cannot overwrite, wears out (DWPD) and needs spare room.</li>
+<li><b>NVMe</b> is the fast road to flash, not a kind of flash.</li>
+<li>Latency: memory ns, flash µs, disk ms, tape seconds.</li>
+<li>Tape is cheap, offline and long-lived. It is for archives, not live data.</li></ul>
+<div class="key">Teach it back: explain to a banker, in 30 seconds, why their new database storage should be flash and their 10-year archive can be tape.</div>
+<p class="mut">Then press Next for the quiz. That finishes Day 1.</p></div>
+</section>
+
+</main>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,onShow,fmt}=Course;
+onShow('s-hdd',s=>{const seek={7200:8.5,10000:4.7,15000:3.4};let t=0;
+  const set=r=>{const rot=60000/r/2,sk=seek[r],io=1000/(rot+sk);$('#hd-s').textContent=sk+' ms';$('#hd-r').textContent=fmt(rot,1)+' ms';$('#hd-i').textContent=Math.round(io/5)*5;
+    $('#hd-pl').style.animationDuration=(8640/r)+'s';$('#hd-cap').innerHTML='Each read waits about <b>'+fmt(rot+sk,1)+' ms</b>. That allows only about <b>'+Math.round(io)+'</b> reads per second.';
+    $$('#hd .acts .btn').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===r));clearInterval(t);t=setInterval(()=>{$('#hd-arm').style.transform='rotate('+(Math.random()*26-4)+'deg)'},Math.max(350,1000/io*70))};
+  $$('#hd .acts .btn').forEach(b=>b.onclick=()=>set(+b.dataset.r));set(7200)});
+onShow('s-cell',()=>{const T={1:'2 levels. Easy to tell apart: fast and tough.',2:'4 levels.',3:'8 levels. The standard for performance flash today.',4:'16 levels. Very close together: more data, more care, less endurance.'};
+  const set=b=>{const n=2**b,lv=$('#ce-lv');lv.innerHTML='';for(let i=0;i<n;i++){const e=el('i');e.style.height=(8+92*i/(n-1))+'%';lv.append(e)}$('#ce-t').textContent=b+' bit'+(b>1?'s':'')+' per cell = '+T[b];$$('#ce-btn .btn').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.b===b))};
+  $$('#ce-btn .btn').forEach(x=>x.onclick=()=>set(+x.dataset.b));set(3)});
+onShow('s-nvme',()=>{const fill=(id,n,c)=>{for(let i=0;i<n;i++){const e=el('i');if(c)e.style.setProperty('--c',c);$(id).append(e)}};fill('#ln1',32);fill('#ln2',125);
+  for(let r=0;r<7;r++){const d=el('div',{class:'lane'});d.id='ln3'+r;$('#ln3').append(d);fill('#ln3'+r,125,'var(--spd)')}});
+onShow('s-lad',()=>{const D=[['Memory (RAM)',1e-7,'0.0001 ms','1 millisecond','var(--prt)'],['NVMe flash',1e-4,'0.1 ms','1 second','var(--spd)'],['SAS / SATA flash',4e-4,'0.2 to 0.5 ms','4 seconds','var(--spd)'],['7.2K hard disk',1e-2,'8 to 12 ms','1 to 2 minutes','var(--mut)'],['Tape (first byte)',60,'about a minute','1 week','var(--bak)']];
+  const lo=Math.log10(1e-7),hi=Math.log10(60),b=$('#lad');b.append(el('div',{class:'r mut sm'},'<b></b><span>Real time for one read</span><span>If NVMe took 1 second</span>'));
+  D.forEach(d=>{const w=4+96*(Math.log10(d[1])-lo)/(hi-lo);b.append(el('div',{class:'r'},'<b>'+d[0]+'</b><div><div class="bar" style="width:'+w+'%;--c:'+d[4]+'"></div><span class="sm mut">'+d[2]+'</span></div><span>'+d[3]+'</span>'))})});
+</script>
+</body></html>

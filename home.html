@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Storage course: start here</title><link rel="stylesheet" href="assets/course.css">
+<style>
+.hero h1{font-size:2.6rem}.hero p.lead{font-size:1.15rem;max-width:720px;margin:10px 0 18px}
+.now{border:2px solid var(--ink);border-radius:18px;padding:20px 22px;background:var(--card);display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:center}
+.now h2{margin-bottom:6px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.day h3{margin:0 0 2px}.day .les small{color:var(--mut);margin-left:auto;white-space:nowrap;font-size:.8rem}
+.day.today{box-shadow:0 0 0 3px var(--c)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.how .card{margin:0}.how b{display:block;font:700 1.05rem Bahnschrift,sans-serif;margin-bottom:4px}
+.tools a{display:block;text-decoration:none;color:var(--ink)}.tools .card{margin:0;height:100%;border-top:6px solid var(--c)}
+.tl{display:grid;grid-template-columns:90px 1fr;gap:6px 14px}.tl b{font-family:Bahnschrift,sans-serif}
+h2.sec{margin:34px 0 12px}
+@media(max-width:760px){.now{grid-template-columns:1fr}.hero h1{font-size:2rem}}
+</style></head>
+<body>
+<div class="hero">
+<h1>Storage, from the ground up</h1>
+<p class="lead">Six days. Eleven short lessons. From "what is a disk" to "what do I propose to this bank". One idea at a time, with pictures you can move and sums you can try.</p>
+<div class="now"><div><div class="mut sm" id="n-k"></div><h2 id="n-t"></h2><p id="n-p" style="margin-bottom:14px"></p><div class="row" id="n-b"></div></div>
+<div class="stats"><div class="out obj"><small>Lessons done</small><div class="big" id="s-l"></div></div><div class="out bak"><small>Cards due today</small><div class="big" id="s-c"></div></div><div class="out rep"><small>Best exam score</small><div class="big" id="s-e"></div></div></div></div>
+</div>
+<div class="page">
+
+<h2 class="sec">The six days</h2>
+<div class="days" id="days"></div>
+
+<h2 class="sec">How to use this course so it stays</h2>
+<div class="how">
+<div class="card"><b>1. One step at a time</b>Each lesson shows one idea per screen. Press Next only when the idea is clear. Two lessons a day is enough.</div>
+<div class="card"><b>2. Answer out loud</b>At every "Stop and recall" box, say the answer aloud before you click. Pulling an answer out of memory is what makes it stay.</div>
+<div class="card"><b>3. Move the pictures</b>Drag the 3D scenes. Break a drive, a switch, a node. Change the sliders. What you do, you remember.</div>
+<div class="card"><b>4. Cards every evening</b>Ten minutes of review cards each day. Cards you miss come back tomorrow. Cards you know come back later and later.</div>
+<div class="card"><b>5. Stop, then sleep</b>Finish the day's two lessons and stop. Sleep is when memory is fixed. Tomorrow starts with yesterday's cards.</div>
+</div>
+
+<h2 class="sec">One colour, one idea</h2>
+<p>The colours never change, in any lesson. After two days you will know the topic before you read a word.</p>
+<div class="legend">
+<span class="tg blk">Block: orange</span><span class="tg fil">File: blue</span><span class="tg obj">Object: green</span><span class="tg spd">Speed: yellow</span><span class="tg prt">Protection: violet</span><span class="tg bak">Backup: teal</span><span class="tg rep">Replication: pink</span><span class="tg bad">Danger: red</span></div>
+
+<h2 class="sec">Your evening routine</h2>
+<div class="card"><div class="tl">
+<b>10 min</b><div><a href="review.html">Review cards</a> from the days before. Start here, while your mind is fresh.</div>
+<b>60 min</b><div>The day's two lessons, with the quiz at the end of each.</div>
+<b>5 min</b><div>Close the screen. Say aloud, in your own words, the three things you learned today.</div>
+<b>Next morning</b><div>Five minutes of cards with your tea. That second look is worth more than an extra hour tonight.</div>
+</div></div>
+
+<h2 class="sec">Your tools</h2>
+<div class="grid tools">
+<a href="lab.html"><div class="card spd"><h3>Sizing lab</h3>Every formula as a calculator, and practice sums with fresh numbers each time. Use it on real quotes.</div></a>
+<a href="review.html"><div class="card bak"><h3>Review cards</h3>160 question cards. They open lesson by lesson as you finish each one.</div></a>
+<a href="cheatsheet.html"><div class="card prt"><h3>Cheat sheet</h3>All numbers, formulas and model answers on one page. Keep it open before a meeting.</div></a>
+<a href="exam.html"><div class="card rep"><h3>Final exam</h3>30 mixed questions from all lessons. It shows which colour is still weak. Take it on Day 6, and again a week later.</div></a>
+</div>
+
+<p class="mut sm" style="margin-top:34px">Your progress is saved under your name, in this browser on this device. Use the same name and the same browser every time. <button class="btn" type="button" id="rs" style="font-size:.8rem;padding:4px 10px">Reset my progress</button></p>
+</div>
+<script src="assets/course.js"></script>
+<script src="assets/bank-day1.js"></script><script src="assets/bank-day2.js"></script><script src="assets/bank-day3.js"></script><script src="assets/bank-day4.js"></script><script src="assets/bank-day5.js"></script><script src="assets/bank-day6.js"></script>
+<script>
+const {$,$$,el,store,today,addDays,LESSONS}=Course;Course.header('Storage course','home');
+const done=store.get('done',{}),t=today();
+let start=store.get('start',null);if(!start){start=t;store.set('start',start)}
+const dayNo=Math.round((new Date(t+'T12:00:00')-new Date(start+'T12:00:00'))/864e5)+1;
+const nice=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const NAMES=['','Foundations','The numbers','Types and roads','Inside the products','Protection','Putting it together'],COL=['','ink','spd','blk','prt','bak','obj'];
+// cards due
+const cs=store.get('cards',{});let due=0;LESSONS.forEach(L=>{if(done[L.id])((BANK[L.id]||{}).cards||[]).forEach((c,i)=>{const r=cs[L.id+'.'+i];if(!r||r.d<=t)due++})});
+const nd=LESSONS.filter(L=>done[L.id]).length,ex=store.get('exam',null);
+$('#s-l').textContent=nd+' / '+LESSONS.length;$('#s-c').textContent=due;$('#s-e').textContent=ex&&ex.best?Math.round(ex.best.s/ex.best.n*100)+'%':'–';
+// what now
+const nx=LESSONS.find(L=>!done[L.id]),B=$('#n-b');
+if(nx){const pos=store.get('seen.'+nx.id,0);
+  $('#n-k').textContent='Today is '+nice(t)+' · Day '+Math.min(Math.max(dayNo,1),6)+' of 6';
+  $('#n-t').textContent=(pos?'Continue: ':nd?'Next: ':'Begin: ')+'Lesson '+(LESSONS.indexOf(nx)+1)+', '+nx.t;
+  $('#n-p').textContent=nx.day<dayNo?'You are a little behind the calendar. That is fine. Do this lesson now, and one extra tomorrow.':nx.day>dayNo?'Today\'s lessons are done. Do your cards and stop, or go one lesson ahead if you feel fresh.':(due?'Start with your '+due+' due cards, then this lesson. About '+nx.m+' minutes.':'About '+nx.m+' minutes, with a short quiz at the end.');
+  if(due)B.append(el('a',{class:'btn',href:'review.html'},'Review '+due+' cards first'));
+  B.append(el('a',{class:'btn pri',href:nx.f},(pos?'Continue lesson ':'Open lesson ')+(LESSONS.indexOf(nx)+1)+' →'));
+}else{$('#n-k').textContent='Today is '+nice(t);$('#n-t').textContent=ex?'All lessons done. Keep it alive.':'All eleven lessons done. Time for the final exam.';
+  $('#n-p').textContent=ex?'Ten minutes of cards a day keeps it for good. Re-take the exam one week after your last try.':'30 mixed questions, no notes. It shows you which topic to read once more.';
+  if(due)B.append(el('a',{class:'btn',href:'review.html'},'Review '+due+' cards'));B.append(el('a',{class:'btn pri',href:'exam.html'},ex?'Take the exam again →':'Take the final exam →'))}
+// days
+for(let d=1;d<=6;d++){const c=el('div',{class:'card day '+COL[d]+(d===Math.min(dayNo,6)&&nx?' today':'')});
+  c.append(el('div',{class:'mut sm'},'Day '+d+' · '+nice(addDays(start,d-1))),el('h3',null,NAMES[d]));
+  LESSONS.filter(L=>L.day===d).forEach(L=>{const q=store.get('quiz.'+L.id,null),a=el('a',{class:'les',href:L.f});
+    a.append(el('span',{class:'st'+(done[L.id]?' done':'')},done[L.id]?'✓':String(LESSONS.indexOf(L)+1)),el('b',null,L.t),el('small',null,q?'quiz '+q.s+'/'+q.n:L.m+' min'));c.append(a)});
+  if(d===6){const a=el('a',{class:'les',href:'exam.html'});a.append(el('span',{class:'st'+(ex?' done':'')},ex?'✓':'★'),el('b',null,'Final exam'),el('small',null,ex&&ex.best?'best '+ex.best.s+'/'+ex.best.n:'30 questions'));c.append(a)}
+  $('#days').append(c)}
+{const rs=$('#rs');let armed=0;rs.onclick=()=>{if(!armed){armed=1;rs.textContent='Click again to erase my progress';setTimeout(()=>{armed=0;rs.textContent='Reset my progress'},5000)}else{Course.resetMe();location.reload()}}}
+if(Course.who())$('#n-k').textContent=Course.who().name+' · '+$('#n-k').textContent;
+</script>
+</body></html>
